@@ -1,0 +1,63 @@
+import type { Config } from "tailwindcss";
+
+const config: Config = {
+  content: [
+    "./app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./components/**/*.{js,ts,jsx,tsx,mdx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        navy: {
+          950: "#070B14",
+          900: "#0B1120",
+          850: "#0D1527",
+          800: "#0F172A",
+          700: "#1E293B",
+          600: "#334155",
+        },
+        brand: {
+          50: "#EEF2FF",
+          100: "#E0E7FF",
+          200: "#C7D2FE",
+          300: "#A5B4FC",
+          400: "#818CF8",
+          500: "#3B82F6",
+          600: "#2563EB",
+          700: "#1D4ED8",
+          800: "#1E40AF",
+          900: "#1E3A8A",
+        },
+        compliant: {
+          50: "#ECFDF5",
+          100: "#D1FAE5",
+          500: "#10B981",
+          600: "#059669",
+          700: "#047857",
+        },
+        noncompliant: {
+          50: "#FEF2F2",
+          100: "#FEE2E2",
+          500: "#EF4444",
+          600: "#DC2626",
+          700: "#B91C1C",
+        },
+        inconclusive: {
+          50: "#FFFBEB",
+          100: "#FEF3C7",
+          500: "#F59E0B",
+          600: "#D97706",
+          700: "#B45309",
+        },
+      },
+      boxShadow: {
+        glass: "0 8px 32px 0 rgba(0, 0, 0, 0.08)",
+        glow: "0 0 20px rgba(59, 130, 246, 0.25)",
+        "glow-green": "0 0 20px rgba(16, 185, 129, 0.25)",
+        "glow-red": "0 0 20px rgba(239, 68, 68, 0.25)",
+      },
+    },
+  },
+  plugins: [],
+};
+export default config;

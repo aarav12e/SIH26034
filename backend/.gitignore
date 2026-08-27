@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+.env
+lm_inspect.db
+uploads/*
+!uploads/.gitkeep
+reports_out/*
+!reports_out/.gitkeep

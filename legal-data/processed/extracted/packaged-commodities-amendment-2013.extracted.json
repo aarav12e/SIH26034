@@ -1,0 +1,34 @@
+{
+  "file_name": "packaged-commodities-amendment-2013.pdf",
+  "file_path": "/Users/aarav/Desktop/Project/SIH26034/legal-data/raw/amendments/packaged-commodities-amendment-2013.pdf",
+  "checksum_sha256": "ab747b02a8f9984bd7103ac9978793ef948997a4b24ef010bae020f25cb73002",
+  "file_size_bytes": 648352,
+  "page_count": 5,
+  "title": "Packaged-Commodities-Amendment-2013",
+  "extraction_engine": "PyMuPDF",
+  "character_count": 84,
+  "is_probably_scanned": true,
+  "extraction_status": "warning_scanned",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": ""
+    },
+    {
+      "page_number": 2,
+      "text": ""
+    },
+    {
+      "page_number": 3,
+      "text": ""
+    },
+    {
+      "page_number": 4,
+      "text": ""
+    },
+    {
+      "page_number": 5,
+      "text": ""
+    }
+  ]
+}

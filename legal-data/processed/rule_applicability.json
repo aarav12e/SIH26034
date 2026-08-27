@@ -1,0 +1,187 @@
+[
+  {
+    "id": "APP-GEN-06-1-A",
+    "rule_id": "RULE-LMPC-06-1-A",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [
+      "package_intended_for_retail_sale"
+    ],
+    "exceptions": [
+      "industrial_consumer_packages_exceeding_25kg",
+      "institutional_consumer_supplies"
+    ],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Applies to all retail packaged commodities in India."
+  },
+  {
+    "id": "APP-GEN-06-1-B",
+    "rule_id": "RULE-LMPC-06-1-B",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [
+      "package_intended_for_retail_sale"
+    ],
+    "exceptions": [
+      "packages_containing_net_weight_less_than_10g_or_10ml"
+    ],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Standard net quantity applicability per Rule 26 exemptions."
+  },
+  {
+    "id": "APP-GEN-13-UNITS",
+    "rule_id": "RULE-LMPC-13-UNITS",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [
+      "quantity_declared_in_metric"
+    ],
+    "exceptions": [],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Metric SI unit standardization."
+  },
+  {
+    "id": "APP-GEN-06-1-D",
+    "rule_id": "RULE-LMPC-06-1-D",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [],
+    "exceptions": [
+      "uncanned_packages_of_vegetables_and_fruits"
+    ],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Month and year of manufacture or packing."
+  },
+  {
+    "id": "APP-GEN-06-1-E-MRP",
+    "rule_id": "RULE-LMPC-06-1-E-MRP",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [
+      "retail_sale"
+    ],
+    "exceptions": [
+      "packages_for_export",
+      "institutional_supplies"
+    ],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Mandatory MRP inclusive of taxes."
+  },
+  {
+    "id": "APP-GEN-06-1-E-TAX",
+    "rule_id": "RULE-LMPC-06-1-E-TAX",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [],
+    "exceptions": [],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Tax inclusion notation on price declarations."
+  },
+  {
+    "id": "APP-GEN-06-1-E-USP",
+    "rule_id": "RULE-LMPC-06-1-E-USP",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [
+      "net_quantity_exceeds_1kg_or_1litre",
+      "multi_piece_packages"
+    ],
+    "exceptions": [
+      "packages_with_net_quantity_less_than_or_equal_to_1kg_or_1litre"
+    ],
+    "priority": 90,
+    "effective_from": "2022-12-01",
+    "effective_to": null,
+    "notes": "Unit Sale Price applicability under GSR 779(E)."
+  },
+  {
+    "id": "APP-GEN-06-1-F",
+    "rule_id": "RULE-LMPC-06-1-F",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [],
+    "exceptions": [],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Country of origin declaration."
+  },
+  {
+    "id": "APP-GEN-06-1-G",
+    "rule_id": "RULE-LMPC-06-1-G",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [],
+    "exceptions": [
+      "fast_food_items_packed_in_restaurant_premises"
+    ],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Consumer grievance care address and contact info."
+  },
+  {
+    "id": "APP-GEN-06-1-FONT-MRP",
+    "rule_id": "RULE-LMPC-06-1-FONT-MRP",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [
+      "principal_display_panel"
+    ],
+    "exceptions": [],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Minimum font height standard for MRP."
+  },
+  {
+    "id": "APP-GEN-06-1-FONT-QTY",
+    "rule_id": "RULE-LMPC-06-1-FONT-QTY",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [
+      "principal_display_panel"
+    ],
+    "exceptions": [],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Minimum font height standard for Net Quantity."
+  },
+  {
+    "id": "APP-GEN-09-DISPLAY",
+    "rule_id": "RULE-LMPC-09-DISPLAY",
+    "product_category": "general_packaged_commodity",
+    "package_type": null,
+    "applicable": true,
+    "conditions": [],
+    "exceptions": [],
+    "priority": 100,
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "notes": "Contrast and prominence on package surface."
+  }
+]

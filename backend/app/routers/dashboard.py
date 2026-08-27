@@ -1,0 +1,117 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from sqlalchemy import func, cast, Date
+from datetime import datetime, timedelta
+
+from app import models, schemas
+from app.database import get_db
+from app.core.security import require_role, get_current_user
+
+router = APIRouter(prefix="/dashboard", tags=["dashboard"])
+
+
+@router.get("/stats", response_model=schemas.DashboardStats)
+def stats(db: Session = Depends(get_db), user: models.User = Depends(require_role("admin", "inspector"))):
+    q = db.query(models.Inspection)
+    if user.role == models.UserRole.inspector:
+        q = q.filter(models.Inspection.inspector_id == user.id)
+    total = q.count()
+
+    def count_outcome(val):
+        return q.filter(models.Inspection.outcome == val).count()
+
+    pending_query = db.query(models.Declaration).filter(models.Declaration.review_status == models.ReviewStatus.requires_review)
+    if user.role == models.UserRole.inspector:
+        pending_query = pending_query.join(models.Inspection).filter(models.Inspection.inspector_id == user.id)
+    pending_review = pending_query.count()
+
+    return schemas.DashboardStats(
+        total_inspections=total,
+        compliant=count_outcome(models.ComplianceOutcome.compliant),
+        non_compliant=count_outcome(models.ComplianceOutcome.non_compliant),
+        partially_compliant=count_outcome(models.ComplianceOutcome.partially_compliant),
+        inconclusive=count_outcome(models.ComplianceOutcome.inconclusive),
+        pending_review=pending_review,
+    )
+
+
+@router.get("/enforcement-activity")
+def enforcement_activity(db: Session = Depends(get_db), user: models.User = Depends(require_role("admin", "inspector"))):
+    """Aggregated enforcement statistics for violation monitoring & activity dashboards."""
+    total_violations = db.query(models.Violation).filter(models.Violation.result == models.ComplianceOutcome.non_compliant).count()
+    reviewed_violations = db.query(models.Violation).filter(
+        models.Violation.result == models.ComplianceOutcome.non_compliant,
+        models.Violation.reviewed == True,
+    ).count()
+    pending_enforcement = total_violations - reviewed_violations
+
+    # Breakdown by rule code / explanation
+    top_violations = (
+        db.query(
+            models.Rule.code,
+            models.Rule.title,
+            models.Rule.severity,
+            func.count(models.Violation.id).label("count")
+        )
+        .join(models.Violation, models.Violation.rule_id == models.Rule.id)
+        .filter(models.Violation.result == models.ComplianceOutcome.non_compliant)
+        .group_by(models.Rule.code, models.Rule.title, models.Rule.severity)
+        .order_by(func.count(models.Violation.id).desc())
+        .limit(10)
+        .all()
+    )
+
+    # Activity timeline (last 7 days)
+    seven_days_ago = datetime.utcnow() - timedelta(days=7)
+    recent_inspections = (
+        db.query(
+            cast(models.Inspection.created_at, Date).label("date"),
+            func.count(models.Inspection.id).label("count")
+        )
+        .filter(models.Inspection.created_at >= seven_days_ago)
+        .group_by(cast(models.Inspection.created_at, Date))
+        .order_by(cast(models.Inspection.created_at, Date))
+        .all()
+    )
+
+    return {
+        "total_violations_detected": total_violations,
+        "reviewed_violations": reviewed_violations,
+        "pending_enforcement_actions": pending_enforcement,
+        "top_infractions": [
+            {
+                "rule_code": r[0],
+                "rule_title": r[1],
+                "severity": r[2].value if hasattr(r[2], "value") else str(r[2]),
+                "count": r[3],
+            }
+            for r in top_violations
+        ],
+        "activity_trend": [
+            {"date": str(r[0]), "inspections": r[1]}
+            for r in recent_inspections
+        ],
+    }
+
+
+@router.get("/inspector-performance")
+def inspector_performance(db: Session = Depends(get_db), user: models.User = Depends(require_role("admin"))):
+    """Admin inspector leaderboard / performance metrics."""
+    inspectors = db.query(models.User).filter(models.User.role == models.UserRole.inspector).all()
+    result = []
+    for insp in inspectors:
+        insp_count = db.query(models.Inspection).filter(models.Inspection.inspector_id == insp.id).count()
+        viol_count = (
+            db.query(models.Violation)
+            .join(models.Inspection)
+            .filter(models.Inspection.inspector_id == insp.id, models.Violation.result == models.ComplianceOutcome.non_compliant)
+            .count()
+        )
+        result.append({
+            "inspector_id": insp.id,
+            "full_name": insp.full_name,
+            "email": insp.email,
+            "inspections_conducted": insp_count,
+            "violations_found": viol_count,
+        })
+    return result

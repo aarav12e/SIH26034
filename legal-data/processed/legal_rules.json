@@ -1,0 +1,313 @@
+[
+  {
+    "id": "RULE-LMPC-06-1-A",
+    "rule_code": "MANUFACTURER_NAME_ADDRESS_PRESENT",
+    "rule_number": "6(1)(a)",
+    "section": "Rule 6(1)(a)",
+    "title": "Declaration of Manufacturer, Packer or Importer Name and Address",
+    "description": "Every pre-packaged commodity shall bear the name and complete address of the manufacturer, or where the manufacturer is not the packer, the name and complete address of the manufacturer and packer, and in case of imported packages, the name and complete address of the importer.",
+    "category": "manufacturer",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Rule 6(1)(a)",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "manufacturer_name_address",
+      "min_words": 3,
+      "requires_geographic_detail": true
+    },
+    "validation_logic": {
+      "type": "presence_and_length",
+      "expression": "len(declared_value.strip().split()) >= 3"
+    },
+    "notes": "Address must include sufficient geographic markers (city, state, pincode) and cannot be solely a trademark."
+  },
+  {
+    "id": "RULE-LMPC-06-1-B",
+    "rule_code": "NET_QUANTITY_DECLARATION_PRESENT",
+    "rule_number": "6(1)(b)",
+    "section": "Rule 6(1)(b) & Rule 11",
+    "title": "Declaration of Net Quantity",
+    "description": "The net quantity in terms of standard unit of weight or measure of the commodity contained in the package, or where the commodity is sold by number, the number of the commodity contained in the package shall be declared.",
+    "category": "quantity",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Rule 6(1)(b) read with Rule 11",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "not_empty",
+      "expression": "declared_value is not None and len(str(declared_value).strip()) > 0"
+    },
+    "notes": "Net quantity is a mandatory declaration under Section 18 of the Legal Metrology Act, 2009."
+  },
+  {
+    "id": "RULE-LMPC-13-UNITS",
+    "rule_code": "NET_QUANTITY_STANDARD_UNITS",
+    "rule_number": "13",
+    "section": "Rule 13",
+    "title": "Standard Units of Weight, Measure or Number",
+    "description": "The declaration of quantity shall be in terms of the standard unit of weight or measure using metric SI units (e.g. g, kg, ml, l, cm, m, sq m, or pieces/units/N). Non-metric or imperial units are prohibited.",
+    "category": "quantity",
+    "requirement_type": "value",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Rule 13",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity_unit",
+      "allowed_units": [
+        "g",
+        "kg",
+        "mg",
+        "ml",
+        "l",
+        "ltr",
+        "cm",
+        "m",
+        "sq m",
+        "sq cm",
+        "pieces",
+        "pcs",
+        "units",
+        "n",
+        "u"
+      ]
+    },
+    "validation_logic": {
+      "type": "enum_whitelist",
+      "expression": "unit.lower() in allowed_units"
+    },
+    "notes": "Use of lbs, oz, or fluid oz without metric equivalent or as primary unit is non-compliant."
+  },
+  {
+    "id": "RULE-LMPC-06-1-D",
+    "rule_code": "DATE_OF_MANUFACTURE_PACKING_PRESENT",
+    "rule_number": "6(1)(d)",
+    "section": "Rule 6(1)(d)",
+    "title": "Month and Year of Manufacture, Packing or Import",
+    "description": "Every package shall bear the month and year in which the commodity is manufactured or pre-packed or imported.",
+    "category": "date",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Rule 6(1)(d)",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "month_year_of_manufacture"
+    },
+    "validation_logic": {
+      "type": "not_empty",
+      "expression": "declared_value is not None and len(str(declared_value).strip()) > 0"
+    },
+    "notes": "For products with limited shelf-life, best before or use-by date must also be accompanied per FSSAI/applicable rules."
+  },
+  {
+    "id": "RULE-LMPC-06-1-E-MRP",
+    "rule_code": "MAXIMUM_RETAIL_PRICE_PRESENT",
+    "rule_number": "6(1)(e)",
+    "section": "Rule 6(1)(e)",
+    "title": "Declaration of Maximum Retail Price (MRP)",
+    "description": "The retail sale price of the package shall be clearly declared in Indian Rupees, stating the Maximum Retail Price inclusive of all taxes.",
+    "category": "mrp",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Rule 6(1)(e)",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "mrp"
+    },
+    "validation_logic": {
+      "type": "not_empty",
+      "expression": "declared_value is not None and len(str(declared_value).strip()) > 0"
+    },
+    "notes": "Charging above declared MRP is an offense under Section 36 of the Legal Metrology Act, 2009."
+  },
+  {
+    "id": "RULE-LMPC-06-1-E-TAX",
+    "rule_code": "MRP_INCLUSIVE_OF_ALL_TAXES_FORMAT",
+    "rule_number": "6(1)(e)",
+    "section": "Rule 6(1)(e)",
+    "title": "MRP Inclusive of All Taxes Syntax",
+    "description": "MRP declaration must expressly state 'inclusive of all taxes' or 'incl. of all taxes' in rounded numerical currency format.",
+    "category": "mrp",
+    "requirement_type": "format",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Rule 6(1)(e)",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "mrp",
+      "regex": "(Rs|INR|₹|MRP).*(\\d+)"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "re.search(r'(?i)(Rs|INR|₹|MRP).*\\d+', declared_value) is not None"
+    },
+    "notes": "Price sticker alterations or dual MRP labeling is non-compliant."
+  },
+  {
+    "id": "RULE-LMPC-06-1-E-USP",
+    "rule_code": "UNIT_SALE_PRICE_DECLARATION",
+    "rule_number": "6(1)(e)",
+    "section": "Rule 6(1)(e) (as amended by GSR 779(E))",
+    "title": "Declaration of Unit Sale Price (USP)",
+    "description": "Declaration of unit sale price (per gram/kg for solids, per ml/litre for liquids, per number for items) where package quantity exceeds 1 kg/litre or multi-piece packages.",
+    "category": "mrp",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2021",
+    "source_reference": "Legal Metrology (Packaged Commodities) (Second Amendment) Rules, 2021, GSR 779(E)",
+    "verification_status": "approved",
+    "effective_from": "2022-12-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "unit_sale_price"
+    },
+    "validation_logic": {
+      "type": "conditional_presence",
+      "expression": "net_quantity > 1000 or package_count > 1"
+    },
+    "notes": "Added to enable consumer price comparison across package sizes."
+  },
+  {
+    "id": "RULE-LMPC-06-1-F",
+    "rule_code": "COUNTRY_OF_ORIGIN_DECLARATION",
+    "rule_number": "6(1)(f)",
+    "section": "Rule 6(1)(f) & Rule 27",
+    "title": "Country of Origin / Manufacture Declaration",
+    "description": "The name of the country of origin or manufacture or assembly in the case of imported products shall be declared on the package.",
+    "category": "country_of_origin",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Rule 6(1)(f) read with Rule 27",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "country_of_origin"
+    },
+    "validation_logic": {
+      "type": "not_empty",
+      "expression": "declared_value is not None and len(str(declared_value).strip()) > 0"
+    },
+    "notes": "Mandatory for all goods, including both imported items and domestic origin packages."
+  },
+  {
+    "id": "RULE-LMPC-06-1-G",
+    "rule_code": "CONSUMER_CARE_CONTACT_PRESENT",
+    "rule_number": "6(1)(g)",
+    "section": "Rule 6(1)(g)",
+    "title": "Consumer Care Contact Details",
+    "description": "Every package shall bear the name, address, telephone number, and e-mail address of the person who can be contacted by the consumer in case of a complaint.",
+    "category": "consumer_care",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Rule 6(1)(g)",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "consumer_care_details"
+    },
+    "validation_logic": {
+      "type": "not_empty",
+      "expression": "declared_value is not None and len(str(declared_value).strip()) > 0"
+    },
+    "notes": "Must provide actionable contact information (phone number or email address)."
+  },
+  {
+    "id": "RULE-LMPC-06-1-FONT-MRP",
+    "rule_code": "FONT_SIZE_MRP_MINIMUM_HEIGHT",
+    "rule_number": "6(1)",
+    "section": "Rule 6(1) Table",
+    "title": "Minimum Height of Letters and Numerals for MRP Declaration",
+    "description": "The minimum height of letters and numerals for MRP declaration on the principal display panel shall not be less than 1.0 mm.",
+    "category": "font_size",
+    "requirement_type": "measurement",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Table under Rule 6(1)",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "mrp",
+      "min_height_mm": 1.0
+    },
+    "validation_logic": {
+      "type": "measurement_threshold",
+      "expression": "measured_height_mm >= 1.0"
+    },
+    "notes": "Where DPI is uncalibrated, AI flags small bounding boxes as inconclusive for manual gauge verification."
+  },
+  {
+    "id": "RULE-LMPC-06-1-FONT-QTY",
+    "rule_code": "FONT_SIZE_NET_QTY_MINIMUM_HEIGHT",
+    "rule_number": "6(1)",
+    "section": "Rule 6(1) Table",
+    "title": "Minimum Height of Numerals for Net Quantity Declaration",
+    "description": "The height of numerals in the net quantity declaration shall not be less than 2.0 mm for standard packaging area brackets.",
+    "category": "font_size",
+    "requirement_type": "measurement",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Table under Rule 6(1)",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity",
+      "min_height_mm": 2.0
+    },
+    "validation_logic": {
+      "type": "measurement_threshold",
+      "expression": "measured_height_mm >= 2.0"
+    },
+    "notes": "Scales proportionally with Principal Display Panel (PDP) surface area."
+  },
+  {
+    "id": "RULE-LMPC-09-DISPLAY",
+    "rule_code": "CONSPICUOUS_DISPLAY_CONTRAST",
+    "rule_number": "9",
+    "section": "Rule 9(1)",
+    "title": "Conspicuous Display and Legibility Contrast",
+    "description": "Every declaration shall be legible and prominent, with distinct contrast between the background of the package and the label lettering.",
+    "category": "display",
+    "requirement_type": "readability",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-RULES-2011",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Rule 9(1)",
+    "verification_status": "approved",
+    "effective_from": "2011-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "display_contrast",
+      "min_contrast_ratio": 3.0
+    },
+    "validation_logic": {
+      "type": "readability_check",
+      "expression": "contrast_ratio >= 3.0"
+    },
+    "notes": "Declarations obscured by artwork, folding, or low contrast are non-compliant."
+  }
+]

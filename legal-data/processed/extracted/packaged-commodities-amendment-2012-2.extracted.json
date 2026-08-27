@@ -1,0 +1,22 @@
+{
+  "file_name": "packaged-commodities-amendment-2012-2.pdf",
+  "file_path": "/Users/aarav/Desktop/Project/SIH26034/legal-data/raw/amendments/packaged-commodities-amendment-2012-2.pdf",
+  "checksum_sha256": "b40b37bb99c46f4594c65e81416aa4e3f9c020283549a4bc3f7d73ce2cb020fb",
+  "file_size_bytes": 1789338,
+  "page_count": 2,
+  "title": "Packaged-Commodities-Amendment-2012-2",
+  "extraction_engine": "PyMuPDF",
+  "character_count": 18,
+  "is_probably_scanned": true,
+  "extraction_status": "warning_scanned",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": ""
+    },
+    {
+      "page_number": 2,
+      "text": ""
+    }
+  ]
+}
