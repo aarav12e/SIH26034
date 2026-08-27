@@ -1,0 +1,35 @@
+{
+  "file_name": "sop-net-quantity-edible-oils-fats-2023-12-29.pdf",
+  "file_path": "/Users/aarav/Desktop/Project/SIH26034/legal-data/raw/guidelines/sop-net-quantity-edible-oils-fats-2023-12-29.pdf",
+  "checksum_sha256": "c1aeded56ff35bde5c2d44cfbde3f5c5a86f1905870a70e4ded4345438e048c0",
+  "file_size_bytes": 2348207,
+  "page_count": 5,
+  "title": "Sop Net Quantity Edible Oils Fats 2023 12 29",
+  "extraction_engine": "PyMuPDF",
+  "character_count": 84,
+  "ocr_pages_count": 0,
+  "is_probably_scanned": true,
+  "extraction_status": "warning_scanned",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": ""
+    },
+    {
+      "page_number": 2,
+      "text": ""
+    },
+    {
+      "page_number": 3,
+      "text": ""
+    },
+    {
+      "page_number": 4,
+      "text": ""
+    },
+    {
+      "page_number": 5,
+      "text": ""
+    }
+  ]
+}

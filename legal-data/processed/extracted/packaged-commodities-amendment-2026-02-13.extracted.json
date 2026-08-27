@@ -4,9 +4,10 @@
   "checksum_sha256": "f33b364a475165c4cb6705333405b507fa6eac2b9c78ad5f14ad3d90617ee660",
   "file_size_bytes": 656329,
   "page_count": 2,
-  "title": "Packaged-Commodities-Amendment-2026-02-13",
+  "title": "Packaged Commodities Amendment 2026 02 13",
   "extraction_engine": "PyMuPDF",
-  "character_count": 3380,
+  "character_count": 3379,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [

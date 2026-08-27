@@ -4,9 +4,10 @@
   "checksum_sha256": "2c4438340d2455a4fc7462ebe0d1dee8071073af5d77de0212bb090905be17d9",
   "file_size_bytes": 1421939,
   "page_count": 4,
-  "title": "Packaged-Commodities-Amendment-2021",
+  "title": "Packaged Commodities Amendment 2021",
   "extraction_engine": "PyMuPDF",
-  "character_count": 8618,
+  "character_count": 8609,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [

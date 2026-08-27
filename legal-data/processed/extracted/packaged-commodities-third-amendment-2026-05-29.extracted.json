@@ -4,9 +4,10 @@
   "checksum_sha256": "643230e3b84eae6a3dfdd0417873ab9ba5687228cc724b08ac7d61a4b77dbefa",
   "file_size_bytes": 1244542,
   "page_count": 3,
-  "title": "Packaged-Commodities-Third-Amendment-2026-05-29",
+  "title": "Packaged Commodities Third Amendment 2026 05 29",
   "extraction_engine": "PyMuPDF",
-  "character_count": 6273,
+  "character_count": 6250,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [

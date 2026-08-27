@@ -4,9 +4,10 @@
   "checksum_sha256": "39753ec4c00f95c35083453b16f2d2beb14a0ca04da68437aae30bedcfa1107c",
   "file_size_bytes": 1251662,
   "page_count": 3,
-  "title": "Packaged-Commodities-Amendment-2025-10-24",
+  "title": "Packaged Commodities Amendment 2025 10 24",
   "extraction_engine": "PyMuPDF",
-  "character_count": 5199,
+  "character_count": 5194,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [

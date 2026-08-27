@@ -1,13 +1,13 @@
 /**
- * HomeScreen — Inspector's inspection list with skeleton loading,
- * stats header, and premium dark glass cards.
+ * NirikshanAI — Inspector Command & Inspection History Screen
  *
- * DaisyUI equivalents used:
- * - InspectionCardSkeleton = `skeleton` class
- * - StatusBadge = `badge badge-success/error/warning`
- * - Pull-to-refresh = standard React Native pattern
+ * Executive GovTech Interface:
+ * - Real-time compliance statistics summary
+ * - Search by product name, barcode, or inspection dossier number
+ * - Filter by Compliant / Non-Compliant / Pending status
+ * - Quick Action Launchers (New Inspection & Barcode Scan)
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -16,7 +16,8 @@ import {
   TextInput,
   StyleSheet,
   RefreshControl,
-  Platform,
+  SafeAreaView,
+  StatusBar,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -36,7 +37,11 @@ type Props = CompositeScreenProps<
 function formatDate(iso: string) {
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    return d.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
   } catch {
     return iso;
   }
@@ -56,7 +61,7 @@ export default function HomeScreen({ navigation }: Props) {
       const data = await listInspections();
       setInspections(data);
     } catch {
-      // keep last list on transient error
+      // Retain last list on network hiccup
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -69,12 +74,12 @@ export default function HomeScreen({ navigation }: Props) {
     }, [load])
   );
 
-  // Filter logic
   const filtered = inspections.filter((i) => {
     const matchesSearch =
       !searchTerm ||
       i.inspection_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (i.product?.name && i.product.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (i.product?.name &&
+        i.product.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (i.product?.barcode && i.product.barcode.includes(searchTerm));
 
     if (!matchesSearch) return false;
@@ -85,43 +90,57 @@ export default function HomeScreen({ navigation }: Props) {
     return true;
   });
 
-  // Stat counts
   const total = inspections.length;
   const compliant = inspections.filter((i) => i.outcome === "compliant").length;
   const nonCompliant = inspections.filter((i) => i.outcome === "non_compliant").length;
   const pending = inspections.filter((i) => !i.outcome).length;
 
-  const renderSkeleton = () => (
-    <View style={styles.listContent}>
-      {[1, 2, 3].map((k) => <InspectionCardSkeleton key={k} />)}
-    </View>
-  );
-
   const renderEmpty = () => (
     <View style={styles.emptyWrap}>
       <Text style={styles.emptyIcon}>📋</Text>
       <Text style={styles.emptyTitle}>
-        {searchTerm ? "No Matching Inspections" : "No Inspections Yet"}
+        {searchTerm ? "No Matching Records" : "No Inspections Logged"}
       </Text>
       <Text style={styles.emptyText}>
         {searchTerm
-          ? "Try a different product name, barcode, or inspection number."
-          : "Tap '+' below to start your first Legal Metrology compliance inspection."}
+          ? "Check the search term or clear the filter."
+          : "Tap 'New Inspection' below to start your first Legal Metrology scan."}
       </Text>
+      <TouchableOpacity
+        style={styles.startInspectionBtn}
+        onPress={() => navigation.navigate("NewInspection")}
+      >
+        <Text style={styles.startInspectionBtnText}>+ Start New Inspection</Text>
+      </TouchableOpacity>
     </View>
   );
 
   return (
-    <View style={styles.root}>
-      {/* Stats Header */}
+    <SafeAreaView style={styles.root}>
+      <StatusBar barStyle="light-content" backgroundColor={Colors.bgCard} />
+
+      {/* Executive Command Header */}
       <View style={styles.statsHeader}>
-        <Text style={styles.welcomeLabel}>My Inspections</Text>
-        <Text style={styles.welcomeSub}>Legal Metrology Field Records</Text>
+        <View style={styles.headerTopRow}>
+          <View>
+            <Text style={styles.headerAgency}>DEPARTMENT OF CONSUMER AFFAIRS</Text>
+            <Text style={styles.welcomeLabel}>Field Inspection Log</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.newHeaderBtn}
+            onPress={() => navigation.navigate("NewInspection")}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.newHeaderBtnText}>+ New</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Statistical Metric Tiles */}
         <View style={styles.statsRow}>
-          <StatPill label="Total" value={total} color={Colors.accentLight} />
-          <StatPill label="Compliant" value={compliant} color={Colors.compliant} />
-          <StatPill label="Non-Compliant" value={nonCompliant} color={Colors.nonCompliant} />
-          <StatPill label="Pending" value={pending} color={Colors.partialCompliant} />
+          <StatTile label="Total" value={total} color={Colors.textPrimary} />
+          <StatTile label="Compliant" value={compliant} color={Colors.compliant} />
+          <StatTile label="Violations" value={nonCompliant} color={Colors.nonCompliant} />
+          <StatTile label="Pending" value={pending} color={Colors.partialCompliant} />
         </View>
 
         {/* Search Bar */}
@@ -129,7 +148,7 @@ export default function HomeScreen({ navigation }: Props) {
           <Text style={styles.searchIcon}>🔍</Text>
           <TextInput
             style={styles.searchInput}
-            placeholder="Search product, barcode, inspection #…"
+            placeholder="Search product, barcode, or dossier #..."
             placeholderTextColor={Colors.textMuted}
             value={searchTerm}
             onChangeText={setSearchTerm}
@@ -141,21 +160,29 @@ export default function HomeScreen({ navigation }: Props) {
           ) : null}
         </View>
 
-        {/* Filter Chips */}
+        {/* Status Filter Tabs */}
         <View style={styles.filterRow}>
           {[
-            { key: "ALL", label: "All" },
+            { key: "ALL", label: "All Records" },
             { key: "COMPLIANT", label: "Compliant" },
-            { key: "NON_COMPLIANT", label: "Non-Compliant" },
-            { key: "PENDING", label: "Pending" },
+            { key: "NON_COMPLIANT", label: "Violations Found" },
+            { key: "PENDING", label: "In Progress" },
           ].map((f) => (
             <TouchableOpacity
               key={f.key}
-              style={[styles.filterChip, selectedFilter === f.key && styles.filterChipActive]}
+              style={[
+                styles.filterChip,
+                selectedFilter === f.key && styles.filterChipActive,
+              ]}
               onPress={() => setSelectedFilter(f.key)}
               activeOpacity={0.8}
             >
-              <Text style={[styles.filterChipText, selectedFilter === f.key && styles.filterChipTextActive]}>
+              <Text
+                style={[
+                  styles.filterChipText,
+                  selectedFilter === f.key && styles.filterChipTextActive,
+                ]}
+              >
                 {f.label}
               </Text>
             </TouchableOpacity>
@@ -163,8 +190,13 @@ export default function HomeScreen({ navigation }: Props) {
         </View>
       </View>
 
+      {/* Inspections List */}
       {loading ? (
-        renderSkeleton()
+        <View style={styles.listContent}>
+          {[1, 2, 3].map((k) => (
+            <InspectionCardSkeleton key={k} />
+          ))}
+        </View>
       ) : (
         <FlatList
           data={filtered}
@@ -173,40 +205,64 @@ export default function HomeScreen({ navigation }: Props) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => load(true)}
-              tintColor={Colors.accent}
-              colors={[Colors.accent]}
+              tintColor={Colors.accentLight}
+              colors={[Colors.accentLight]}
             />
           }
-          contentContainerStyle={[styles.listContent, filtered.length === 0 && styles.listContentEmpty]}
+          contentContainerStyle={[
+            styles.listContent,
+            filtered.length === 0 && styles.listContentEmpty,
+          ]}
           ListEmptyComponent={renderEmpty}
           renderItem={({ item }) => (
             <TouchableOpacity
               style={styles.card}
-              onPress={() => navigation.navigate("Review", { inspectionId: item.id })}
+              onPress={() =>
+                navigation.navigate("Review", { inspectionId: item.id })
+              }
               activeOpacity={0.8}
             >
-              {/* Left accent bar */}
-              <View style={[styles.accentBar, {
-                backgroundColor: item.outcome === "compliant" ? Colors.compliant
-                  : item.outcome === "non_compliant" ? Colors.nonCompliant
-                  : item.outcome === "partially_compliant" ? Colors.partialCompliant
-                  : Colors.inconclusive
-              }]} />
+              {/* Left Color Indicator Bar */}
+              <View
+                style={[
+                  styles.accentBar,
+                  {
+                    backgroundColor:
+                      item.outcome === "compliant"
+                        ? Colors.compliant
+                        : item.outcome === "non_compliant"
+                        ? Colors.nonCompliant
+                        : item.outcome === "partially_compliant"
+                        ? Colors.partialCompliant
+                        : Colors.inconclusive,
+                  },
+                ]}
+              />
 
               <View style={styles.cardBody}>
                 <View style={styles.cardTop}>
                   <Text style={styles.inspNum}>{item.inspection_number}</Text>
-                  <StatusBadge status={item.outcome || item.status} size="sm" />
+                  <StatusBadge
+                    status={item.outcome || item.status}
+                    size="sm"
+                  />
                 </View>
                 <Text style={styles.productName} numberOfLines={1}>
-                  {item.product?.name || "Unnamed Product"}
+                  {item.product?.name || "Unregistered Commodity"}
                 </Text>
                 {item.location_note ? (
                   <Text style={styles.locationNote} numberOfLines={1}>
                     📍 {item.location_note}
                   </Text>
                 ) : null}
-                <Text style={styles.dateText}>{formatDate(item.created_at)}</Text>
+                <View style={styles.cardFooter}>
+                  <Text style={styles.dateText}>{formatDate(item.created_at)}</Text>
+                  {item.product?.barcode && (
+                    <Text style={styles.barcodeText}>
+                      BARCODE: {item.product.barcode}
+                    </Text>
+                  )}
+                </View>
               </View>
 
               <Text style={styles.chevron}>›</Text>
@@ -214,13 +270,21 @@ export default function HomeScreen({ navigation }: Props) {
           )}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
-function StatPill({ label, value, color }: { label: string; value: number; color: string }) {
+function StatTile({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: number;
+  color: string;
+}) {
   return (
-    <View style={[styles.statPill, { borderColor: color + "30", backgroundColor: color + "10" }]}>
+    <View style={styles.statTile}>
       <Text style={[styles.statValue, { color }]}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
@@ -228,188 +292,200 @@ function StatPill({ label, value, color }: { label: string; value: number; color
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: Colors.bg,
-  },
+  root: { flex: 1, backgroundColor: Colors.bg },
 
   statsHeader: {
     backgroundColor: Colors.bgCard,
-    paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.xl,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
+  },
+  headerTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: Spacing.md,
+  },
+  headerAgency: {
+    color: Colors.accentLight,
+    fontSize: Typography.xxs,
+    fontWeight: Typography.bold,
+    letterSpacing: 1.1,
   },
   welcomeLabel: {
     color: Colors.textPrimary,
     fontSize: Typography.xl,
     fontWeight: Typography.bold,
   },
-  welcomeSub: {
-    color: Colors.textSecondary,
-    fontSize: Typography.xs,
-    marginTop: 2,
-    marginBottom: Spacing.md,
-    letterSpacing: 0.5,
+  newHeaderBtn: {
+    backgroundColor: Colors.accent,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: Colors.accentLight,
   },
+  newHeaderBtnText: {
+    color: "#FFF",
+    fontSize: Typography.xs,
+    fontWeight: Typography.bold,
+  },
+
+  // Stats
   statsRow: {
     flexDirection: "row",
-    gap: 8,
+    justifyContent: "space-between",
+    marginBottom: Spacing.md,
   },
-  statPill: {
+  statTile: {
     flex: 1,
+    backgroundColor: Colors.bgMuted,
     borderRadius: Radius.md,
-    borderWidth: 1,
-    paddingVertical: 8,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.xs,
     alignItems: "center",
+    marginHorizontal: 3,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   statValue: {
-    fontSize: Typography.xl,
+    fontSize: Typography.lg,
     fontWeight: Typography.bold,
   },
   statLabel: {
     color: Colors.textMuted,
-    fontSize: 9,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
+    fontSize: Typography.xxs,
+    fontWeight: Typography.semibold,
     marginTop: 2,
-    textAlign: "center",
+    textTransform: "uppercase",
   },
 
+  // Search
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: Colors.bgMuted,
     borderRadius: Radius.md,
-    paddingHorizontal: 12,
-    marginTop: Spacing.md,
+    paddingHorizontal: Spacing.md,
     borderWidth: 1,
     borderColor: Colors.border,
+    marginBottom: Spacing.md,
   },
-  searchIcon: {
-    fontSize: 14,
-    marginRight: 8,
-  },
+  searchIcon: { marginRight: 8, fontSize: 13 },
   searchInput: {
     flex: 1,
-    paddingVertical: 10,
+    height: 38,
     color: Colors.textPrimary,
     fontSize: Typography.sm,
   },
-  clearSearch: {
-    color: Colors.textMuted,
-    fontSize: 14,
-    paddingHorizontal: 4,
-  },
+  clearSearch: { color: Colors.textMuted, fontSize: 14, padding: 4 },
 
-  filterRow: {
-    flexDirection: "row",
-    gap: 6,
-    marginTop: Spacing.md,
-  },
+  // Filters
+  filterRow: { flexDirection: "row", justifyContent: "space-between" },
   filterChip: {
-    paddingHorizontal: 12,
+    flex: 1,
     paddingVertical: 6,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.bgElevated,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    alignItems: "center",
+    backgroundColor: Colors.bgMuted,
+    marginHorizontal: 2,
   },
   filterChipActive: {
-    backgroundColor: Colors.accentGlow,
-    borderColor: Colors.accent,
+    backgroundColor: Colors.accentSubtle,
+    borderWidth: 1,
+    borderColor: Colors.accentLight,
   },
   filterChipText: {
-    color: Colors.textSecondary,
-    fontSize: Typography.xs,
-    fontWeight: Typography.medium,
-  },
-  filterChipTextActive: {
-    color: Colors.accentLight,
+    color: Colors.textMuted,
+    fontSize: Typography.xxs,
     fontWeight: Typography.semibold,
   },
+  filterChipTextActive: { color: Colors.accentLight, fontWeight: Typography.bold },
 
-  listContent: {
-    padding: Spacing.lg,
-    gap: 10,
-  },
-  listContentEmpty: {
-    flex: 1,
-    justifyContent: "center",
-  },
+  // List
+  listContent: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
+  listContentEmpty: { flexGrow: 1, justifyContent: "center" },
 
-  emptyWrap: {
+  card: {
+    flexDirection: "row",
+    backgroundColor: Colors.bgCard,
+    borderRadius: Radius.md,
+    marginBottom: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: "hidden",
     alignItems: "center",
-    paddingVertical: 40,
-    paddingHorizontal: Spacing.xxl,
+    ...Shadow.card,
   },
-  emptyIcon: {
-    fontSize: 40,
-    marginBottom: 12,
+  accentBar: { width: 4, height: "100%" },
+  cardBody: { flex: 1, padding: Spacing.md },
+  cardTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
   },
+  inspNum: {
+    color: Colors.accentLight,
+    fontSize: Typography.xs,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.5,
+  },
+  productName: {
+    color: Colors.textPrimary,
+    fontSize: Typography.base,
+    fontWeight: Typography.semibold,
+    marginBottom: 2,
+  },
+  locationNote: {
+    color: Colors.textSecondary,
+    fontSize: Typography.xs,
+    marginBottom: 4,
+  },
+  cardFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 4,
+  },
+  dateText: { color: Colors.textMuted, fontSize: Typography.xxs },
+  barcodeText: {
+    color: Colors.textMuted,
+    fontSize: Typography.xxs,
+    fontFamily: "monospace",
+  },
+  chevron: {
+    color: Colors.textMuted,
+    fontSize: 22,
+    paddingHorizontal: Spacing.md,
+  },
+
+  emptyWrap: { alignItems: "center", paddingVertical: Spacing.xxxl },
+  emptyIcon: { fontSize: 40, marginBottom: Spacing.md },
   emptyTitle: {
     color: Colors.textPrimary,
     fontSize: Typography.lg,
-    fontWeight: Typography.semibold,
-    marginBottom: 8,
+    fontWeight: Typography.bold,
+    marginBottom: 4,
   },
   emptyText: {
     color: Colors.textSecondary,
     fontSize: Typography.sm,
     textAlign: "center",
-    lineHeight: 20,
+    maxWidth: 280,
+    marginBottom: Spacing.lg,
   },
-
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.bgCard,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-    ...Shadow.card,
+  startInspectionBtn: {
+    backgroundColor: Colors.accent,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.full,
   },
-  accentBar: {
-    width: 4,
-    alignSelf: "stretch",
-  },
-  cardBody: {
-    flex: 1,
-    padding: 14,
-    gap: 3,
-  },
-  cardTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 4,
-  },
-  inspNum: {
-    color: Colors.textPrimary,
+  startInspectionBtnText: {
+    color: "#FFF",
     fontSize: Typography.sm,
-    fontWeight: Typography.semibold,
-    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
-  },
-  productName: {
-    color: Colors.textPrimary,
-    fontSize: Typography.base,
-    fontWeight: Typography.medium,
-  },
-  locationNote: {
-    color: Colors.textSecondary,
-    fontSize: Typography.xs,
-  },
-  dateText: {
-    color: Colors.textMuted,
-    fontSize: Typography.xs,
-    marginTop: 2,
-  },
-  chevron: {
-    color: Colors.textMuted,
-    fontSize: 22,
-    paddingRight: 14,
+    fontWeight: Typography.bold,
   },
 });
-

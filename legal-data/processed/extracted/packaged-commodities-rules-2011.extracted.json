@@ -4,9 +4,10 @@
   "checksum_sha256": "5a7e8fdba093077411a66eb75abe3c11ad495a2a647d4470964076addbd8282d",
   "file_size_bytes": 15087868,
   "page_count": 52,
-  "title": "Packaged-Commodities-Rules-2011",
+  "title": "Packaged Commodities Rules 2011",
   "extraction_engine": "PyMuPDF",
-  "character_count": 27015,
+  "character_count": 26995,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [

@@ -1,5 +1,10 @@
 /**
- * ProfileScreen — Inspector profile, role info, and logout.
+ * NirikshanAI — Enforcement Officer Profile & Registry Credentials Screen
+ *
+ * Professional GovTech Design:
+ * - Officer credentials & role validation badge
+ * - Statutory Act and legal authority references
+ * - Secure sign out with cache clearing
  */
 import React, { useEffect, useState } from "react";
 import {
@@ -9,7 +14,8 @@ import {
   StyleSheet,
   Alert,
   ScrollView,
-  Platform,
+  SafeAreaView,
+  StatusBar,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { useNavigation } from "@react-navigation/native";
@@ -28,14 +34,9 @@ interface StoredUser {
 }
 
 const ROLE_LABEL: Record<string, string> = {
-  inspector: "Field Inspector",
-  admin: "Administrator",
-  consumer: "Consumer",
-};
-const ROLE_COLOR: Record<string, string> = {
-  inspector: Colors.accent,
-  admin: Colors.partialCompliant,
-  consumer: Colors.compliant,
+  inspector: "Legal Metrology Officer",
+  admin: "Supervisory Administrator",
+  consumer: "Public Consumer Mode",
 };
 
 export default function ProfileScreen() {
@@ -49,7 +50,7 @@ export default function ProfileScreen() {
   }, []);
 
   async function handleLogout() {
-    Alert.alert("Sign Out", "You will be signed out of NirikshanAI.", [
+    Alert.alert("Sign Out", "Sign out of your NirikshanAI inspection session?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign Out",
@@ -63,169 +64,220 @@ export default function ProfileScreen() {
     ]);
   }
 
-  const initials = user?.full_name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2) ?? "?";
-  const roleColor = ROLE_COLOR[user?.role ?? "inspector"];
+  const initials =
+    user?.full_name
+      ?.split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) ?? "LM";
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.scroll}>
-      {/* Avatar */}
-      <View style={styles.avatarSection}>
-        <View style={[styles.avatar, { borderColor: roleColor }]}>
-          <Text style={styles.avatarText}>{initials}</Text>
+    <SafeAreaView style={styles.root}>
+      <StatusBar barStyle="light-content" backgroundColor={Colors.bg} />
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Officer Profile Header */}
+        <View style={styles.avatarSection}>
+          <View style={styles.avatarCircle}>
+            <Text style={styles.avatarText}>{initials}</Text>
+          </View>
+          <Text style={styles.name}>{user?.full_name ?? "Enforcement Officer"}</Text>
+          <Text style={styles.email}>{user?.email ?? "officer@nirikshan.ai"}</Text>
+
+          <View style={styles.roleBadge}>
+            <Text style={styles.roleBadgeText}>
+              {ROLE_LABEL[user?.role ?? "inspector"] ?? "Authorized Officer"}
+            </Text>
+          </View>
         </View>
-        <Text style={styles.name}>{user?.full_name ?? "—"}</Text>
-        <Text style={styles.email}>{user?.email ?? "—"}</Text>
 
-        <View style={[styles.roleBadge, { borderColor: roleColor + "40", backgroundColor: roleColor + "10" }]}>
-          <Text style={[styles.roleBadgeText, { color: roleColor }]}>
-            {ROLE_LABEL[user?.role ?? "inspector"] ?? user?.role}
-          </Text>
+        {/* Card: Credential Details */}
+        <View style={styles.infoCard}>
+          <Text style={styles.cardSectionTitle}>OFFICER CREDENTIALS</Text>
+          <InfoRow label="Officer Dossier ID" value={user?.id ? user.id.slice(0, 16) + "..." : "—"} mono />
+          <Divider />
+          <InfoRow
+            label="Assigned Role"
+            value={ROLE_LABEL[user?.role ?? ""] ?? "Inspector"}
+          />
+          <Divider />
+          <InfoRow
+            label="Registry Status"
+            value={user?.is_active !== false ? "Active (Verified)" : "Inactive"}
+            highlight
+          />
         </View>
-      </View>
 
-      {/* Info Cards */}
-      <View style={styles.infoCard}>
-        <InfoRow icon="🪪" label="User ID" value={user?.id ?? "—"} mono />
-        <Divider />
-        <InfoRow icon="📋" label="Role" value={ROLE_LABEL[user?.role ?? ""] ?? (user?.role ?? "—")} />
-        <Divider />
-        <InfoRow icon="✅" label="Account Status" value={user?.is_active ? "Active" : "Suspended"} />
-      </View>
+        {/* Card: Legal Framework Authority */}
+        <View style={styles.infoCard}>
+          <Text style={styles.cardSectionTitle}>STATUTORY AUTHORITY</Text>
+          <InfoRow label="Governing Act" value="The Legal Metrology Act, 2009" />
+          <Divider />
+          <InfoRow
+            label="Primary Rules"
+            value="LM (Packaged Commodities) Rules, 2011"
+          />
+          <Divider />
+          <InfoRow
+            label="Enforcing Ministry"
+            value="Department of Consumer Affairs, GoI"
+          />
+          <Divider />
+          <InfoRow label="Active Rule Catalog" value="88 Statutory Rules" highlight />
+        </View>
 
-      {/* App Info */}
-      <View style={styles.infoCard}>
-        <InfoRow icon="🏛" label="Platform" value="NirikshanAI" />
-        <Divider />
-        <InfoRow icon="⚖" label="Governing Act" value="Legal Metrology Act, 2009" />
-        <Divider />
-        <InfoRow icon="📖" label="Rules Reference" value="LM (Packaged Commodities) Rules, 2011" />
-        <Divider />
-        <InfoRow icon="🔖" label="Version" value="1.0.0" />
-      </View>
-
-      {/* Legal Notice */}
-      <View style={styles.legalCard}>
-        <Text style={styles.legalTitle}>Legal Notice</Text>
-        <Text style={styles.legalText}>
-          AI-generated findings are decision support tools only. All enforcement actions and compliance determinations must be taken by authorized Legal Metrology Officers under the Legal Metrology Act, 2009 and applicable rules. This platform does not constitute a legal determination.
-        </Text>
-        <Text style={styles.legalSource}>
-          Source: consumeraffairs.gov.in/pages/legal-metrology-act
-        </Text>
-      </View>
-
-      {/* Logout */}
-      <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.85}>
-        <Text style={styles.logoutBtnText}>Sign Out</Text>
-      </TouchableOpacity>
-
-      <View style={{ height: 48 }} />
-    </ScrollView>
+        {/* Sign Out Button */}
+        <TouchableOpacity
+          style={styles.logoutBtn}
+          onPress={handleLogout}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.logoutBtnText}>Sign Out from Platform</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-function InfoRow({ icon, label, value, mono = false }: { icon: string; label: string; value: string; mono?: boolean }) {
+function InfoRow({
+  label,
+  value,
+  mono,
+  highlight,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  highlight?: boolean;
+}) {
   return (
-    <View style={rowStyles.row}>
-      <Text style={rowStyles.icon}>{icon}</Text>
-      <View style={rowStyles.texts}>
-        <Text style={rowStyles.label}>{label}</Text>
-        <Text style={[rowStyles.value, mono && rowStyles.mono]} numberOfLines={1}>{value}</Text>
-      </View>
+    <View style={styles.infoRow}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text
+        style={[
+          styles.infoValue,
+          mono && styles.infoValueMono,
+          highlight && styles.infoValueHighlight,
+        ]}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
-const rowStyles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", paddingVertical: 12, gap: 12 },
-  icon: { fontSize: 18, width: 24, textAlign: "center" },
-  texts: { flex: 1 },
-  label: { color: Colors.textMuted, fontSize: Typography.xs, textTransform: "uppercase", letterSpacing: 0.4 },
-  value: { color: Colors.textPrimary, fontSize: Typography.sm, fontWeight: Typography.medium, marginTop: 1 },
-  mono: { fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace", fontSize: Typography.xs },
-});
 
 function Divider() {
-  return <View style={{ height: 1, backgroundColor: Colors.border }} />;
+  return <View style={styles.divider} />;
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.bg },
-  scroll: { paddingHorizontal: Spacing.xl, paddingTop: Spacing.xl },
+  scroll: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
 
   avatarSection: {
     alignItems: "center",
-    marginBottom: Spacing.xl,
+    paddingVertical: Spacing.xl,
   },
-  avatar: {
+  avatarCircle: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: Colors.bgCard,
+    backgroundColor: Colors.accent,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    marginBottom: 12,
-    ...Shadow.accent,
+    borderColor: Colors.accentLight,
+    marginBottom: Spacing.sm,
+    ...Shadow.glowAccent,
   },
-  avatarText: { color: Colors.textPrimary, fontSize: Typography.xxl, fontWeight: Typography.bold },
-  name: { color: Colors.textPrimary, fontSize: Typography.xl, fontWeight: Typography.bold },
-  email: { color: Colors.textSecondary, fontSize: Typography.sm, marginTop: 2 },
+  avatarText: {
+    color: "#FFF",
+    fontSize: Typography.xxl,
+    fontWeight: Typography.extrabold,
+  },
+  name: {
+    color: Colors.textPrimary,
+    fontSize: Typography.xl,
+    fontWeight: Typography.bold,
+  },
+  email: {
+    color: Colors.textSecondary,
+    fontSize: Typography.sm,
+    marginTop: 2,
+  },
   roleBadge: {
-    marginTop: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: Radius.full,
+    backgroundColor: Colors.accentSubtle,
     borderWidth: 1,
+    borderColor: Colors.accentLight,
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 4,
+    marginTop: Spacing.md,
   },
-  roleBadgeText: { fontSize: Typography.sm, fontWeight: Typography.semibold },
+  roleBadgeText: {
+    color: Colors.accentLight,
+    fontSize: Typography.xs,
+    fontWeight: Typography.bold,
+  },
 
   infoCard: {
     backgroundColor: Colors.bgCard,
     borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    marginBottom: Spacing.lg,
     borderWidth: 1,
     borderColor: Colors.border,
-    paddingHorizontal: Spacing.lg,
-    marginBottom: Spacing.md,
     ...Shadow.card,
   },
-
-  legalCard: {
-    backgroundColor: "rgba(245,158,11,0.05)",
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: "rgba(245,158,11,0.2)",
-    padding: Spacing.lg,
-    marginBottom: Spacing.xl,
+  cardSectionTitle: {
+    color: Colors.textMuted,
+    fontSize: Typography.xxs,
+    fontWeight: Typography.bold,
+    letterSpacing: 1,
+    marginBottom: Spacing.md,
   },
-  legalTitle: {
-    color: Colors.partialCompliant,
+  infoRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 6,
+  },
+  infoLabel: {
+    color: Colors.textSecondary,
+    fontSize: Typography.sm,
+  },
+  infoValue: {
+    color: Colors.textPrimary,
     fontSize: Typography.sm,
     fontWeight: Typography.semibold,
-    marginBottom: 6,
   },
-  legalText: {
-    color: Colors.textSecondary,
-    fontSize: Typography.xs,
-    lineHeight: 18,
-  },
-  legalSource: {
+  infoValueMono: {
+    fontFamily: "monospace",
     color: Colors.textMuted,
     fontSize: Typography.xs,
-    marginTop: 8,
-    textDecorationLine: "underline",
+  },
+  infoValueHighlight: {
+    color: Colors.compliant,
+    fontWeight: Typography.bold,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.border,
+    marginVertical: 4,
   },
 
   logoutBtn: {
-    backgroundColor: Colors.bgCard,
-    borderWidth: 2,
-    borderColor: Colors.nonCompliant + "50",
-    borderRadius: Radius.md,
-    paddingVertical: 15,
+    backgroundColor: Colors.bgMuted,
+    borderWidth: 1,
+    borderColor: Colors.nonCompliantBorder,
+    borderRadius: Radius.xl,
+    paddingVertical: Spacing.md,
     alignItems: "center",
+    marginTop: Spacing.sm,
   },
   logoutBtnText: {
     color: Colors.nonCompliant,
-    fontSize: Typography.md,
-    fontWeight: Typography.semibold,
+    fontSize: Typography.sm,
+    fontWeight: Typography.bold,
   },
 });

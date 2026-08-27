@@ -1,12 +1,12 @@
 /**
- * ReviewScreen — AI analysis results: declarations, rule findings, violations.
+ * NirikshanAI — Statutory Compliance Findings & Final Review Screen
  *
- * Features:
- * - Skeleton loading while data fetches
- * - Outcome banner with gradient colour
- * - Expandable declaration cards with inline edit
- * - Violation cards colour-coded by severity/result
- * - Finalize button with audit note
+ * Professional GovTech Interface:
+ * - Legal Metrology Outcome Verdict (Compliant / Non-Compliant / Partial / Inconclusive)
+ * - Declaration Extracted Values with inline verification editor
+ * - Detailed Statutory Violation Cards with Section citations
+ * - Export Notice to PDF and editable Word (.docx)
+ * - Finalize & Seal Inspection Record
  */
 import React, { useCallback, useState } from "react";
 import {
@@ -19,6 +19,8 @@ import {
   Alert,
   Platform,
   Linking,
+  SafeAreaView,
+  StatusBar,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -32,19 +34,15 @@ import {
   getReportDocxUrl,
   InspectionDetailOut,
 } from "../lib/api";
-import { DeclarationSkeleton, SkeletonBlock } from "../components/SkeletonLoader";
+import {
+  DeclarationSkeleton,
+  SkeletonBlock,
+} from "../components/SkeletonLoader";
 import { StatusBadge } from "../components/StatusBadge";
 import { LoadingOverlay } from "../components/LoadingOverlay";
-import { Colors, Typography, Radius, Spacing, Shadow } from "../lib/theme";
+import { Colors, Typography, Radius, Spacing, Shadow, OutcomeConfig } from "../lib/theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Review">;
-
-const OUTCOME_GRADIENT: Record<string, { border: string; bg: string; text: string }> = {
-  compliant:           { border: Colors.compliant,       bg: Colors.compliantBg,       text: Colors.compliant },
-  non_compliant:       { border: Colors.nonCompliant,    bg: Colors.nonCompliantBg,    text: Colors.nonCompliant },
-  partially_compliant: { border: Colors.partialCompliant,bg: Colors.partialCompliantBg,text: Colors.partialCompliant },
-  inconclusive:        { border: Colors.inconclusive,    bg: Colors.inconclusiveBg,    text: Colors.inconclusive },
-};
 
 export default function ReviewScreen({ route }: Props) {
   const { inspectionId } = route.params;
@@ -61,24 +59,31 @@ export default function ReviewScreen({ route }: Props) {
       const data = await getInspection(inspectionId);
       setInspection(data);
     } catch {
-      // keep last known data
+      // Retain last known data
     } finally {
       setLoading(false);
     }
   }, [inspectionId]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
 
   async function saveEdit(declId: string) {
     setBusy(true);
-    setBusyMsg("Saving and recalculating…");
+    setBusyMsg("Recalculating Statutory Rule Engine...");
     try {
       await editDeclaration(declId, editValue);
       await recalculate(inspectionId);
       setEditingId(null);
       await load();
     } catch (err: any) {
-      Alert.alert("Could Not Save", err?.response?.data?.detail || "Try again.");
+      Alert.alert(
+        "Update Error",
+        err?.response?.data?.detail || "Could not save declaration."
+      );
     } finally {
       setBusy(false);
     }
@@ -87,21 +92,24 @@ export default function ReviewScreen({ route }: Props) {
   async function handleFinalize() {
     if (inspection?.status === "finalized") return;
     Alert.alert(
-      "Finalize Inspection",
-      "This will lock the inspection record. Confirm you have reviewed all findings.",
+      "Seal Statutory Inspection",
+      "This will lock the inspection findings into the official Department registry.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Finalize",
+          text: "Seal & Finalize",
           style: "default",
           onPress: async () => {
             setBusy(true);
-            setBusyMsg("Finalizing inspection record…");
+            setBusyMsg("Locking and sealing official record...");
             try {
               await finalizeInspection(inspectionId);
               await load();
             } catch (err: any) {
-              Alert.alert("Could Not Finalize", err?.response?.data?.detail || "Try again.");
+              Alert.alert(
+                "Finalize Failed",
+                err?.response?.data?.detail || "Please retry."
+              );
             } finally {
               setBusy(false);
             }
@@ -111,188 +119,253 @@ export default function ReviewScreen({ route }: Props) {
     );
   }
 
-  // --- Skeleton ---
-  if (loading) {
-    return (
-      <ScrollView style={styles.root} contentContainerStyle={styles.scroll}>
-        <SkeletonBlock height={72} borderRadius={Radius.lg} style={{ marginBottom: Spacing.xl }} />
-        <SkeletonBlock width="45%" height={14} borderRadius={Radius.sm} style={{ marginBottom: Spacing.md }} />
-        {[1, 2, 3].map((k) => <DeclarationSkeleton key={k} />)}
-        <SkeletonBlock width="45%" height={14} borderRadius={Radius.sm} style={{ marginBottom: Spacing.md, marginTop: Spacing.md }} />
-        {[1, 2].map((k) => <DeclarationSkeleton key={k} />)}
-      </ScrollView>
+  function openPdf() {
+    const url = getReportPdfUrl(inspectionId);
+    Linking.openURL(url).catch(() =>
+      Alert.alert("Error", "Could not open PDF report.")
     );
   }
 
-  if (!inspection) return null;
+  function openDocx() {
+    const url = getReportDocxUrl(inspectionId);
+    Linking.openURL(url).catch(() =>
+      Alert.alert("Error", "Could not download Word document.")
+    );
+  }
 
-  const outcomeKey = inspection.outcome?.toLowerCase() ?? "inconclusive";
-  const oc = OUTCOME_GRADIENT[outcomeKey] ?? OUTCOME_GRADIENT.inconclusive;
-  const isFinalized = inspection.status === "finalized";
+  const outcomeKey = inspection?.outcome || "inconclusive";
+  const outcomeMeta = OutcomeConfig[outcomeKey] || OutcomeConfig.inconclusive;
 
   return (
-    <View style={styles.root}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Outcome Banner */}
-        <View style={[styles.outcomeBanner, { borderColor: oc.border, backgroundColor: oc.bg }]}>
-          <View>
-            <Text style={styles.outcomeLabel}>Overall Compliance Outcome</Text>
-            <Text style={[styles.outcomeValue, { color: oc.text }]}>
-              {(inspection.outcome || "Not Yet Analyzed").replace(/_/g, " ").toUpperCase()}
-            </Text>
+    <SafeAreaView style={styles.root}>
+      <StatusBar barStyle="light-content" backgroundColor={Colors.bgCard} />
+
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {loading ? (
+          <View style={{ gap: Spacing.md }}>
+            <SkeletonBlock height={80} borderRadius={Radius.lg} />
+            <SkeletonBlock height={40} borderRadius={Radius.md} />
+            <DeclarationSkeleton />
+            <DeclarationSkeleton />
           </View>
-          <StatusBadge status={inspection.status} size="md" />
-        </View>
-
-        {/* Inspection number */}
-        <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>Inspection No.</Text>
-          <Text style={styles.metaValue}>{inspection.inspection_number}</Text>
-        </View>
-
-        {/* Legal disclaimer */}
-        <View style={styles.disclaimerBox}>
-          <Text style={styles.disclaimerText}>
-            ⚠ AI-ASSISTED ANALYSIS — This is decision support only. Final enforcement action is the responsibility of the authorized Legal Metrology Officer.
-          </Text>
-        </View>
-
-        {/* Declarations */}
-        <SectionHeader title="Extracted Declarations" count={inspection.declarations.length} />
-        {inspection.declarations.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyText}>No declarations extracted. Run analysis from the Capture screen.</Text>
-          </View>
-        ) : (
-          inspection.declarations.map((d) => (
-            <View key={d.id} style={styles.declCard}>
-              <View style={styles.declLeft}>
-                <Text style={styles.declLabel}>{d.field_label}</Text>
-                {editingId === d.id ? (
-                  <TextInput
-                    style={styles.editInput}
-                    value={editValue}
-                    onChangeText={setEditValue}
-                    autoFocus
-                    selectTextOnFocus
-                    placeholderTextColor={Colors.textMuted}
-                  />
-                ) : (
-                  <Text style={styles.declValue}>
-                    {d.normalized_value || "—"}{d.unit ? ` ${d.unit}` : ""}
-                  </Text>
-                )}
-                <View style={styles.declMeta}>
-                  <View style={[
-                    styles.confPill,
-                    d.confidence >= 75
-                      ? { backgroundColor: Colors.compliantBg }
-                      : { backgroundColor: Colors.partialCompliantBg }
-                  ]}>
-                    <Text style={[
-                      styles.confText,
-                      { color: d.confidence >= 75 ? Colors.compliant : Colors.partialCompliant }
-                    ]}>
-                      {d.confidence.toFixed(0)}% confidence
-                    </Text>
-                  </View>
-                  <StatusBadge status={d.review_status} size="sm" />
-                </View>
+        ) : inspection ? (
+          <>
+            {/* Outcome Banner */}
+            <View
+              style={[
+                styles.outcomeBanner,
+                {
+                  backgroundColor: outcomeMeta.bg,
+                  borderColor: outcomeMeta.border,
+                },
+              ]}
+            >
+              <View>
+                <Text style={styles.outcomeAgency}>STATUTORY COMPLIANCE VERDICT</Text>
+                <Text
+                  style={[styles.outcomeValue, { color: outcomeMeta.color }]}
+                >
+                  {outcomeMeta.icon} {outcomeMeta.label.toUpperCase()}
+                </Text>
               </View>
-              <View style={styles.declActions}>
-                {editingId === d.id ? (
-                  <>
-                    <TouchableOpacity style={styles.saveBtn} onPress={() => saveEdit(d.id)}>
-                      <Text style={styles.saveBtnText}>Save</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.cancelBtn} onPress={() => setEditingId(null)}>
-                      <Text style={styles.cancelBtnText}>✕</Text>
-                    </TouchableOpacity>
-                  </>
-                ) : (
-                  <TouchableOpacity
-                    style={styles.editBtn}
-                    onPress={() => { setEditingId(d.id); setEditValue(d.normalized_value || ""); }}
+              <StatusBadge status={inspection.status} size="sm" />
+            </View>
+
+            {/* Dossier Meta Card */}
+            <View style={styles.metaCard}>
+              <View style={styles.metaRow}>
+                <Text style={styles.metaLabel}>Dossier Number</Text>
+                <Text style={styles.metaValue}>{inspection.inspection_number}</Text>
+              </View>
+              <View style={styles.metaRow}>
+                <Text style={styles.metaLabel}>Commodity</Text>
+                <Text style={styles.metaValueHighlight}>
+                  {inspection.product?.name || "Packaged Commodity"}
+                </Text>
+              </View>
+              {inspection.product?.barcode && (
+                <View style={styles.metaRow}>
+                  <Text style={styles.metaLabel}>EAN-13 Barcode</Text>
+                  <Text style={styles.metaValueMono}>
+                    {inspection.product.barcode}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Statutory Violations Section */}
+            <SectionHeader
+              title="Statutory Rule Violations"
+              count={inspection.violations?.length || 0}
+            />
+
+            {inspection.violations && inspection.violations.length > 0 ? (
+              inspection.violations.map((v) => {
+                const isFail = v.result === "fail";
+                return (
+                  <View
+                    key={v.id}
+                    style={[
+                      styles.violationCard,
+                      {
+                        borderLeftColor: isFail
+                          ? Colors.nonCompliant
+                          : Colors.partialCompliant,
+                      },
+                    ]}
                   >
-                    <Text style={styles.editBtnText}>Edit</Text>
-                  </TouchableOpacity>
-                )}
+                    <View style={styles.violationBody}>
+                      <View style={styles.violationHeader}>
+                        <Text style={styles.violationRuleCode}>
+                          {v.rule?.code || "STATUTORY_VIOLATION"}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.violationResultBadge,
+                            {
+                              color: isFail
+                                ? Colors.nonCompliant
+                                : Colors.partialCompliant,
+                            },
+                          ]}
+                        >
+                          {v.result.toUpperCase()}
+                        </Text>
+                      </View>
+                      <Text style={styles.violationTitle}>
+                        {v.rule?.title || "Mandatory Package Declaration Standard"}
+                      </Text>
+                      <Text style={styles.violationCitation}>
+                        Ref: {v.rule?.section_reference || "Rule 6, LM(PC) Rules 2011"}
+                      </Text>
+                      <Text style={styles.violationExplanation}>
+                        {v.explanation}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })
+            ) : (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyText}>
+                  ✓ No statutory non-compliance flagged. All mandatory declarations satisfy Legal Metrology standards.
+                </Text>
+              </View>
+            )}
+
+            {/* Declarations Extraction Section */}
+            <SectionHeader
+              title="Extracted Package Declarations"
+              count={inspection.declarations?.length || 0}
+            />
+
+            {inspection.declarations && inspection.declarations.length > 0 ? (
+              inspection.declarations.map((d) => {
+                const isEditing = editingId === d.id;
+                return (
+                  <View key={d.id} style={styles.declCard}>
+                    <View style={styles.declLeft}>
+                      <Text style={styles.declLabel}>{d.field_label}</Text>
+                      {isEditing ? (
+                        <TextInput
+                          style={styles.editInput}
+                          value={editValue}
+                          onChangeText={setEditValue}
+                          autoFocus
+                        />
+                      ) : (
+                        <Text style={styles.declValue}>
+                          {d.normalized_value || "(Not Declared)"}
+                        </Text>
+                      )}
+                      <View style={styles.declMeta}>
+                        <Text style={styles.confText}>
+                          Confidence: {Math.round(d.confidence || 0)}%
+                        </Text>
+                        {d.review_status && (
+                          <Text style={styles.reviewStatusText}>
+                            • {d.review_status.replace("_", " ")}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+
+                    <View style={styles.declActions}>
+                      {isEditing ? (
+                        <>
+                          <TouchableOpacity
+                            style={styles.saveBtn}
+                            onPress={() => saveEdit(d.id)}
+                          >
+                            <Text style={styles.saveBtnText}>Save</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.cancelBtn}
+                            onPress={() => setEditingId(null)}
+                          >
+                            <Text style={styles.cancelBtnText}>✕</Text>
+                          </TouchableOpacity>
+                        </>
+                      ) : (
+                        <TouchableOpacity
+                          style={styles.editBtn}
+                          onPress={() => {
+                            setEditingId(d.id);
+                            setEditValue(d.normalized_value || "");
+                          }}
+                        >
+                          <Text style={styles.editBtnText}>Edit</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  </View>
+                );
+              })
+            ) : (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyText}>
+                  No declarations extracted yet. Capture photographs and run AI analysis.
+                </Text>
+              </View>
+            )}
+
+            {/* Export Official Reports Card */}
+            <View style={styles.exportSection}>
+              <Text style={styles.exportTitle}>
+                OFFICIAL STATUTORY NOTICES & REPORTS
+              </Text>
+              <View style={styles.exportRow}>
+                <TouchableOpacity style={styles.pdfBtn} onPress={openPdf}>
+                  <Text style={styles.pdfBtnText}>📄 Download PDF Notice</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.docxBtn} onPress={openDocx}>
+                  <Text style={styles.docxBtnText}>📝 Editable Word (.docx)</Text>
+                </TouchableOpacity>
               </View>
             </View>
-          ))
-        )}
 
-        {/* Rule Findings */}
-        <SectionHeader title="Rule Findings" count={inspection.violations.length} />
-        {inspection.violations.length === 0 && inspection.declarations.length > 0 ? (
-          <View style={[styles.emptyCard, { borderColor: Colors.compliant + "40", backgroundColor: Colors.compliantBg }]}>
-            <Text style={[styles.emptyText, { color: Colors.compliant }]}>✓ No violations found. All applicable rules passed.</Text>
-          </View>
-        ) : inspection.violations.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyText}>No findings yet. Run analysis first.</Text>
-          </View>
-        ) : (
-          inspection.violations.map((v) => {
-            const voc = OUTCOME_GRADIENT[v.result?.toLowerCase?.()] ?? OUTCOME_GRADIENT.inconclusive;
-            return (
-              <View key={v.id} style={[styles.violationCard, { borderLeftColor: voc.border }]}>
-                <View style={[styles.violationDot, { backgroundColor: voc.border }]} />
-                <View style={styles.violationBody}>
-                  <Text style={styles.violationText}>{v.explanation}</Text>
-                  <StatusBadge status={v.result} size="sm" />
-                </View>
-              </View>
-            );
-          })
-        )}
-
-        {/* Export Reports */}
-        <View style={styles.exportSection}>
-          <Text style={styles.exportTitle}>Download Compliance Reports</Text>
-          <View style={styles.exportRow}>
+            {/* Finalize Record Button */}
             <TouchableOpacity
-              style={styles.pdfBtn}
-              onPress={() => Linking.openURL(getReportPdfUrl(inspectionId))}
-              activeOpacity={0.85}
+              style={[
+                styles.finalizeBtn,
+                inspection.status === "finalized" && styles.finalizeBtnDone,
+              ]}
+              onPress={handleFinalize}
+              disabled={inspection.status === "finalized" || busy}
+              activeOpacity={0.88}
             >
-              <Text style={styles.exportBtnIcon}>📄</Text>
-              <Text style={styles.exportBtnText}>PDF Report</Text>
+              <Text style={styles.finalizeBtnText}>
+                {inspection.status === "finalized"
+                  ? "✓ Record Sealed & Archived in Registry"
+                  : "Seal Official Inspection Record"}
+              </Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.docxBtn}
-              onPress={() => Linking.openURL(getReportDocxUrl(inspectionId))}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.exportBtnIcon}>📝</Text>
-              <Text style={styles.docxBtnText}>Editable Word (.docx)</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Finalize */}
-        <TouchableOpacity
-          style={[styles.finalizeBtn, isFinalized && styles.finalizeBtnDone, busy && styles.finalizeBtnDisabled]}
-          onPress={handleFinalize}
-          disabled={isFinalized || busy}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.finalizeBtnText}>
-            {isFinalized ? "✓ Inspection Finalized" : "Finalize & Lock Inspection"}
-          </Text>
-        </TouchableOpacity>
-
-        {isFinalized && inspection.finalized_at ? (
-          <Text style={styles.finalizedAt}>
-            Finalized on {new Date(inspection.finalized_at).toLocaleString("en-IN")}
-          </Text>
+          </>
         ) : null}
-
-        <View style={{ height: 48 }} />
       </ScrollView>
 
-      <LoadingOverlay visible={busy} message="Updating" subMessage={busyMsg} />
-    </View>
+      <LoadingOverlay visible={busy} message="Processing" subMessage={busyMsg} />
+    </SafeAreaView>
   );
 }
 
@@ -306,9 +379,20 @@ function SectionHeader({ title, count }: { title: string; count: number }) {
     </View>
   );
 }
+
 const shStyles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: Spacing.xl, marginBottom: Spacing.md },
-  title: { color: Colors.textPrimary, fontSize: Typography.md, fontWeight: Typography.semibold },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: Spacing.xl,
+    marginBottom: Spacing.md,
+  },
+  title: {
+    color: Colors.textPrimary,
+    fontSize: Typography.md,
+    fontWeight: Typography.bold,
+  },
   badge: {
     backgroundColor: Colors.bgElevated,
     borderRadius: Radius.full,
@@ -317,12 +401,16 @@ const shStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  badgeText: { color: Colors.textSecondary, fontSize: Typography.xs, fontWeight: Typography.semibold },
+  badgeText: {
+    color: Colors.accentLight,
+    fontSize: Typography.xs,
+    fontWeight: Typography.bold,
+  },
 });
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.bg },
-  scroll: { padding: Spacing.xl },
+  scroll: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
 
   outcomeBanner: {
     borderRadius: Radius.lg,
@@ -331,194 +419,231 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: Spacing.sm,
+    marginBottom: Spacing.md,
   },
-  outcomeLabel: { color: Colors.textSecondary, fontSize: Typography.xs, textTransform: "uppercase", letterSpacing: 0.5 },
-  outcomeValue: { fontSize: Typography.xl, fontWeight: Typography.bold, marginTop: 3 },
+  outcomeAgency: {
+    color: Colors.textMuted,
+    fontSize: Typography.xxs,
+    fontWeight: Typography.bold,
+    letterSpacing: 1,
+  },
+  outcomeValue: {
+    fontSize: Typography.xl,
+    fontWeight: Typography.extrabold,
+    marginTop: 2,
+  },
 
+  metaCard: {
+    backgroundColor: Colors.bgCard,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    marginBottom: Spacing.md,
+  },
   metaRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: Spacing.md,
-    paddingHorizontal: 2,
+    paddingVertical: 4,
   },
   metaLabel: { color: Colors.textMuted, fontSize: Typography.xs },
-  metaValue: { color: Colors.textSecondary, fontSize: Typography.xs, fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace" },
-
-  disclaimerBox: {
-    padding: Spacing.md,
-    backgroundColor: "rgba(245,158,11,0.07)",
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: "rgba(245,158,11,0.2)",
+  metaValue: {
+    color: Colors.textPrimary,
+    fontSize: Typography.xs,
+    fontWeight: Typography.semibold,
   },
-  disclaimerText: { color: Colors.partialCompliant, fontSize: Typography.xs, lineHeight: 17 },
+  metaValueHighlight: {
+    color: Colors.accentLight,
+    fontSize: Typography.xs,
+    fontWeight: Typography.bold,
+  },
+  metaValueMono: {
+    color: Colors.textSecondary,
+    fontSize: Typography.xs,
+    fontFamily: "monospace",
+  },
 
   emptyCard: {
+    backgroundColor: Colors.bgCard,
+    borderRadius: Radius.md,
     padding: Spacing.lg,
-    backgroundColor: Colors.bgCard,
-    borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  emptyText: { color: Colors.textSecondary, fontSize: Typography.sm, lineHeight: 20 },
-
-  declCard: {
-    flexDirection: "row",
-    backgroundColor: Colors.bgCard,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    marginBottom: 8,
-    alignItems: "flex-start",
-    ...Shadow.card,
+  emptyText: {
+    color: Colors.compliant,
+    fontSize: Typography.sm,
+    lineHeight: 20,
   },
-  declLeft: { flex: 1, gap: 4 },
-  declLabel: { color: Colors.textMuted, fontSize: Typography.xs, textTransform: "uppercase", letterSpacing: 0.5 },
-  declValue: { color: Colors.textPrimary, fontSize: Typography.md, fontWeight: Typography.semibold },
-  declMeta: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
-  confPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: Radius.full,
-  },
-  confText: { fontSize: Typography.xs, fontWeight: Typography.medium },
-  editInput: {
-    borderWidth: 1,
-    borderColor: Colors.borderFocus,
-    borderRadius: Radius.sm,
-    padding: 8,
-    color: Colors.textPrimary,
-    fontSize: Typography.base,
-    backgroundColor: Colors.bgElevated,
-  },
-  declActions: { gap: 6, marginLeft: 10 },
-  editBtn: {
-    backgroundColor: Colors.bgElevated,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  editBtnText: { color: Colors.textSecondary, fontSize: Typography.xs, fontWeight: Typography.medium },
-  saveBtn: {
-    backgroundColor: Colors.accent,
-    borderRadius: Radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    ...Shadow.accent,
-  },
-  saveBtnText: { color: "#fff", fontSize: Typography.xs, fontWeight: Typography.semibold },
-  cancelBtn: {
-    backgroundColor: Colors.bgMuted,
-    borderRadius: Radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  cancelBtnText: { color: Colors.textSecondary, fontSize: Typography.xs },
 
   violationCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
     backgroundColor: Colors.bgCard,
-    borderRadius: Radius.lg,
+    borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.border,
     borderLeftWidth: 4,
     padding: Spacing.md,
-    marginBottom: 8,
-    gap: 10,
-    ...Shadow.card,
+    marginBottom: Spacing.sm,
   },
-  violationDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginTop: 6,
-    flexShrink: 0,
+  violationBody: { flex: 1 },
+  violationHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
   },
-  violationBody: { flex: 1, gap: 6 },
-  violationText: { color: Colors.textSecondary, fontSize: Typography.sm, lineHeight: 19 },
+  violationRuleCode: {
+    color: Colors.accentLight,
+    fontSize: Typography.xs,
+    fontWeight: Typography.bold,
+  },
+  violationResultBadge: {
+    fontSize: Typography.xxs,
+    fontWeight: Typography.extrabold,
+  },
+  violationTitle: {
+    color: Colors.textPrimary,
+    fontSize: Typography.sm,
+    fontWeight: Typography.semibold,
+    marginBottom: 2,
+  },
+  violationCitation: {
+    color: Colors.textMuted,
+    fontSize: Typography.xxs,
+    marginBottom: 4,
+  },
+  violationExplanation: {
+    color: Colors.textSecondary,
+    fontSize: Typography.xs,
+    lineHeight: 16,
+  },
 
-  finalizeBtn: {
-    marginTop: Spacing.xxxl,
+  declCard: {
+    flexDirection: "row",
     backgroundColor: Colors.bgCard,
-    borderWidth: 2,
-    borderColor: Colors.accent,
     borderRadius: Radius.md,
-    paddingVertical: 16,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md,
+    marginBottom: Spacing.sm,
     alignItems: "center",
   },
-  finalizeBtnDone: {
-    borderColor: Colors.compliant,
-    backgroundColor: Colors.compliantBg,
-  },
-  finalizeBtnDisabled: { opacity: 0.5 },
-  finalizeBtnText: { color: Colors.textPrimary, fontSize: Typography.md, fontWeight: Typography.semibold },
-  finalizedAt: {
+  declLeft: { flex: 1 },
+  declLabel: {
     color: Colors.textMuted,
-    fontSize: Typography.xs,
-    textAlign: "center",
-    marginTop: 8,
+    fontSize: Typography.xxs,
+    fontWeight: Typography.bold,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
+  declValue: {
+    color: Colors.textPrimary,
+    fontSize: Typography.base,
+    fontWeight: Typography.semibold,
+    marginTop: 2,
+  },
+  declMeta: { flexDirection: "row", marginTop: 4 },
+  confText: { color: Colors.textMuted, fontSize: Typography.xxs },
+  reviewStatusText: { color: Colors.accentLight, fontSize: Typography.xxs, marginLeft: 4 },
+
+  declActions: { flexDirection: "row", gap: 6, marginLeft: 8 },
+  editBtn: {
+    backgroundColor: Colors.bgMuted,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderRadius: Radius.sm,
+  },
+  editBtnText: {
+    color: Colors.textSecondary,
+    fontSize: Typography.xs,
+    fontWeight: Typography.semibold,
+  },
+  saveBtn: {
+    backgroundColor: Colors.accent,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderRadius: Radius.sm,
+  },
+  saveBtnText: { color: "#FFF", fontSize: Typography.xs, fontWeight: Typography.bold },
+  cancelBtn: {
+    backgroundColor: Colors.bgMuted,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: Radius.sm,
+  },
+  cancelBtnText: { color: Colors.textMuted, fontSize: Typography.xs },
+  editInput: {
+    backgroundColor: Colors.bgMuted,
+    color: Colors.textPrimary,
+    fontSize: Typography.sm,
+    padding: 6,
+    borderRadius: Radius.sm,
+    marginTop: 4,
+    borderWidth: 1,
+    borderColor: Colors.accentLight,
+  },
+
   exportSection: {
-    marginTop: Spacing.xl,
     backgroundColor: Colors.bgCard,
     borderRadius: Radius.lg,
-    padding: Spacing.md,
+    padding: Spacing.lg,
+    marginTop: Spacing.lg,
     borderWidth: 1,
     borderColor: Colors.border,
   },
   exportTitle: {
     color: Colors.textSecondary,
-    fontSize: Typography.xs,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: Spacing.sm,
-    fontWeight: Typography.medium,
+    fontSize: Typography.xxs,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.8,
+    marginBottom: Spacing.md,
   },
-  exportRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
+  exportRow: { flexDirection: "row", gap: Spacing.sm },
   pdfBtn: {
     flex: 1,
-    backgroundColor: Colors.accentGlow,
+    backgroundColor: Colors.accentSubtle,
     borderWidth: 1,
-    borderColor: Colors.accent,
+    borderColor: Colors.accentLight,
     borderRadius: Radius.md,
-    paddingVertical: 10,
+    paddingVertical: 12,
     alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 6,
+  },
+  pdfBtnText: {
+    color: Colors.accentLight,
+    fontSize: Typography.xs,
+    fontWeight: Typography.bold,
   },
   docxBtn: {
     flex: 1,
-    backgroundColor: Colors.bgElevated,
+    backgroundColor: Colors.bgMuted,
     borderWidth: 1,
-    borderColor: Colors.borderStrong,
+    borderColor: Colors.border,
     borderRadius: Radius.md,
-    paddingVertical: 10,
+    paddingVertical: 12,
     alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 6,
-  },
-  exportBtnIcon: {
-    fontSize: 14,
-  },
-  exportBtnText: {
-    color: Colors.accentLight,
-    fontSize: Typography.xs,
-    fontWeight: Typography.semibold,
   },
   docxBtnText: {
-    color: Colors.textPrimary,
+    color: Colors.textSecondary,
     fontSize: Typography.xs,
-    fontWeight: Typography.semibold,
+    fontWeight: Typography.bold,
+  },
+
+  finalizeBtn: {
+    backgroundColor: Colors.accent,
+    borderRadius: Radius.xl,
+    paddingVertical: Spacing.lg,
+    alignItems: "center",
+    marginTop: Spacing.xl,
+    ...Shadow.glowAccent,
+  },
+  finalizeBtnDone: {
+    backgroundColor: Colors.compliantBg,
+    borderWidth: 1,
+    borderColor: Colors.compliantBorder,
+  },
+  finalizeBtnText: {
+    color: "#FFF",
+    fontSize: Typography.base,
+    fontWeight: Typography.bold,
   },
 });

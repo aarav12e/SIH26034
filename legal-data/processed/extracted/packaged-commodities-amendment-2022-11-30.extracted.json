@@ -4,9 +4,10 @@
   "checksum_sha256": "9e38ad5ea572261d813795526c6983885d1dac54560c48346389e5afcff63c03",
   "file_size_bytes": 715874,
   "page_count": 2,
-  "title": "Packaged-Commodities-Amendment-2022-11-30",
+  "title": "Packaged Commodities Amendment 2022 11 30",
   "extraction_engine": "PyMuPDF",
-  "character_count": 3276,
+  "character_count": 3275,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [

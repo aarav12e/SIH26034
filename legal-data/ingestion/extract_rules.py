@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-Official Legal Document Ingestion — PDF Text & Metadata Extractor
+Official Legal Document Ingestion — PDF Text & OCR Extractor
 Part of NirikshanAI Legal-Data Extraction Pipeline.
 
 Extracts raw text, page count, and SHA-256 checksums from official statutory PDFs
 (Legal Metrology Act, 2009, Packaged Commodities Rules 2011, and official DCA Amendments).
+Includes automatic Tesseract OCR fallback for scanned and image-only PDF documents.
 
 Authoritative Source: https://consumeraffairs.gov.in/pages/legal-metrology-act
 """
 import argparse
 import hashlib
+import io
 import json
 import logging
 import sys
@@ -34,9 +36,24 @@ def compute_sha256(file_path: Path) -> str:
     return hasher.hexdigest()
 
 
-def extract_pdf_content(file_path: Path) -> Dict[str, Any]:
+def ocr_page_pixmap(page: Any) -> str:
+    """Renders a PDF page to high-res image and extracts text via Tesseract OCR."""
+    try:
+        from PIL import Image
+        import pytesseract
+
+        pix = page.get_pixmap(dpi=200)
+        img = Image.open(io.BytesIO(pix.tobytes("png")))
+        ocr_text = pytesseract.image_to_string(img)
+        return ocr_text or ""
+    except Exception as e:
+        logger.debug(f"OCR fallback exception: {e}")
+        return ""
+
+
+def extract_pdf_content(file_path: Path, enable_ocr: bool = True) -> Dict[str, Any]:
     """
-    Extracts text and metadata from a PDF file using PyMuPDF (fitz) with pypdf fallback.
+    Extracts text and metadata from a PDF file using PyMuPDF (fitz) with OCR fallback.
     Returns metadata dict including page count, extracted text, and provenance hash.
     """
     checksum = compute_sha256(file_path)
@@ -44,25 +61,32 @@ def extract_pdf_content(file_path: Path) -> Dict[str, Any]:
     pages_text: List[str] = []
     page_count = 0
     pdf_title: Optional[str] = None
-    extraction_engine = "unknown"
+    ocr_pages_count = 0
+    extraction_engine = "PyMuPDF"
 
-    # Strategy 1: PyMuPDF / fitz
     try:
-        import fitz  # PyMuPDF
+        import pymupdf as fitz
 
         doc = fitz.open(file_path)
         page_count = len(doc)
         pdf_title = doc.metadata.get("title") if doc.metadata else None
-        extraction_engine = "PyMuPDF"
 
         for page_num in range(page_count):
             page = doc.load_page(page_num)
-            text = page.get_text("text") or ""
+            text = (page.get_text("text") or "").strip()
+
+            # If page text is very short/empty, run OCR
+            if len(text) < 50 and enable_ocr:
+                ocr_text = ocr_page_pixmap(page).strip()
+                if ocr_text:
+                    text = ocr_text
+                    ocr_pages_count += 1
+
             pages_text.append(text)
         doc.close()
+
     except ImportError:
-        logger.debug("PyMuPDF (fitz) not found, attempting fallback to pypdf...")
-        # Strategy 2: pypdf fallback
+        # Fallback to pypdf
         try:
             from pypdf import PdfReader
 
@@ -73,10 +97,10 @@ def extract_pdf_content(file_path: Path) -> Dict[str, Any]:
             extraction_engine = "pypdf"
 
             for page in reader.pages:
-                text = page.extract_text() or ""
+                text = (page.extract_text() or "").strip()
                 pages_text.append(text)
         except Exception as e:
-            logger.error(f"Failed to read PDF '{file_path.name}' with pypdf fallback: {e}")
+            logger.error(f"Failed to read PDF '{file_path.name}': {e}")
             return {
                 "file_name": file_path.name,
                 "file_path": str(file_path),
@@ -86,29 +110,10 @@ def extract_pdf_content(file_path: Path) -> Dict[str, Any]:
                 "extraction_status": "error",
                 "error": str(e),
             }
-    except Exception as e:
-        logger.error(f"Error extracting text from '{file_path.name}': {e}")
-        return {
-            "file_name": file_path.name,
-            "file_path": str(file_path),
-            "checksum_sha256": checksum,
-            "file_size_bytes": file_size_bytes,
-            "page_count": page_count,
-            "extraction_status": "error",
-            "error": str(e),
-        }
 
     full_text = "\n\n--- PAGE BREAK ---\n\n".join(pages_text)
     char_count = len(full_text.strip())
-
-    # Check if the PDF is scanned / image-only
     is_scanned = char_count < (page_count * 50) and page_count > 0
-
-    if is_scanned:
-        logger.warning(
-            f"⚠️ PDF '{file_path.name}' yielded very little text ({char_count} chars across {page_count} pages). "
-            "This document appears to be scanned/image-based and may require OCR pre-processing."
-        )
 
     return {
         "file_name": file_path.name,
@@ -116,9 +121,10 @@ def extract_pdf_content(file_path: Path) -> Dict[str, Any]:
         "checksum_sha256": checksum,
         "file_size_bytes": file_size_bytes,
         "page_count": page_count,
-        "title": pdf_title or file_path.stem.replace("_", " ").title(),
-        "extraction_engine": extraction_engine,
+        "title": pdf_title or file_path.stem.replace("-", " ").replace("_", " ").title(),
+        "extraction_engine": f"{extraction_engine} (OCR on {ocr_pages_count} pages)" if ocr_pages_count else extraction_engine,
         "character_count": char_count,
+        "ocr_pages_count": ocr_pages_count,
         "is_probably_scanned": is_scanned,
         "extraction_status": "warning_scanned" if is_scanned else "success",
         "pages": [
@@ -129,11 +135,12 @@ def extract_pdf_content(file_path: Path) -> Dict[str, Any]:
 
 
 def scan_directory(base_dir: Path) -> List[Path]:
-    """Finds all supported PDF files in raw/act, raw/rules, and raw/amendments."""
+    """Finds all supported PDF files in raw/act, raw/rules, raw/amendments, and raw/guidelines."""
     target_dirs = [
         base_dir / "raw" / "act",
         base_dir / "raw" / "rules",
         base_dir / "raw" / "amendments",
+        base_dir / "raw" / "guidelines",
     ]
     pdf_files: List[Path] = []
     for d in target_dirs:
@@ -146,7 +153,7 @@ def scan_directory(base_dir: Path) -> List[Path]:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="NirikshanAI Legal Document PDF Text & Metadata Extractor"
+        description="NirikshanAI Legal Document PDF Text & OCR Extractor"
     )
     parser.add_argument(
         "--file",
@@ -161,13 +168,17 @@ def main():
         help="Directory to save extracted JSON output (defaults to legal-data/processed/extracted).",
     )
     parser.add_argument(
+        "--no-ocr",
+        action="store_true",
+        help="Disable Tesseract OCR fallback for scanned pages.",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Scan and report metadata without saving extraction JSON files.",
     )
     args = parser.parse_args()
 
-    # Determine project root and paths
     script_dir = Path(__file__).resolve().parent
     legal_data_dir = script_dir.parent
 
@@ -187,16 +198,13 @@ def main():
         pdf_files = scan_directory(legal_data_dir)
 
     logger.info("=" * 65)
-    logger.info(" NIRIKSHAN AI — LEGAL DATA EXTRACTION TOOL")
+    logger.info(" NIRIKSHAN AI — LEGAL DATA EXTRACTION TOOL (WITH OCR)")
     logger.info(" Authoritative Source: Department of Consumer Affairs (DCA)")
     logger.info(f" Discovered: {len(pdf_files)} PDF documents")
     logger.info("=" * 65)
 
     if not pdf_files:
-        logger.info(
-            "ℹ️ No raw PDF documents found in legal-data/raw/{act,rules,amendments}/. "
-            "Download authoritative government PDFs into those folders to extract text."
-        )
+        logger.info("ℹ️ No raw PDF documents found.")
         return
 
     if not args.dry_run:
@@ -208,18 +216,22 @@ def main():
 
     for pdf_path in pdf_files:
         logger.info(f"Processing: {pdf_path.name}")
-        extracted = extract_pdf_content(pdf_path)
+        extracted = extract_pdf_content(pdf_path, enable_ocr=not args.no_ocr)
 
         status = extracted.get("extraction_status")
+        ocr_cnt = extracted.get("ocr_pages_count", 0)
         if status == "success":
             success_count += 1
             logger.info(
-                f"  ✅ Extracted: {extracted['page_count']} pages | {extracted['character_count']} chars | SHA-256: {extracted['checksum_sha256'][:12]}..."
+                f"  ✅ Extracted: {extracted['page_count']} pages | {extracted['character_count']} chars"
+                + (f" (OCR: {ocr_cnt} pages)" if ocr_cnt else "")
+                + f" | SHA-256: {extracted['checksum_sha256'][:12]}..."
             )
         elif status == "warning_scanned":
             warning_count += 1
             logger.warning(
-                f"  ⚠️ Scanned PDF: {extracted['page_count']} pages | {extracted['character_count']} chars | SHA-256: {extracted['checksum_sha256'][:12]}..."
+                f"  ⚠️ Scanned PDF: {extracted['page_count']} pages | {extracted['character_count']} chars"
+                + f" | SHA-256: {extracted['checksum_sha256'][:12]}..."
             )
         else:
             error_count += 1

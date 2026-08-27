@@ -6,10 +6,14 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
+    "platforms": [
+      "android",
+      "ios"
+    ],
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0B1120"
+      "backgroundColor": "#080C14"
     },
     "ios": {
       "supportsTablet": true
@@ -17,7 +21,8 @@
     "android": {
       "package": "com.nirikshan.ai",
       "adaptiveIcon": {
-        "backgroundColor": "#0B1120"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#080C14"
       }
     },
     "plugins": [

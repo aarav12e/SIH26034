@@ -59,6 +59,7 @@ export interface ViolationOut {
   id: string;
   result: string;
   explanation: string;
+  rule?: { code?: string; title?: string; section_reference?: string } | null;
 }
 
 export interface InspectionDetailOut extends InspectionOut {

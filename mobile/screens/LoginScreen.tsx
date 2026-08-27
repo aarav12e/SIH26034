@@ -1,8 +1,11 @@
 /**
- * LoginScreen — Premium, government-tech splash + login form.
+ * NirikshanAI — Official Enforcement Portal & Officer Authentication
  *
- * Design: full-screen deep-navy gradient, animated glassmorphism card,
- * glowing LM logo mark, professional typography.
+ * Symmetrical, Executive GovTech Design:
+ * - Perfectly aligned header crest and typography
+ * - Clean 3-Segment Role Switcher (Field Officer / Administrator / Public)
+ * - Standardized 50px input fields with left-aligned icons & labels
+ * - High-authority Sapphire CTA with instant sign-in
  */
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -16,6 +19,8 @@ import {
   Platform,
   Alert,
   ScrollView,
+  SafeAreaView,
+  StatusBar,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -25,42 +30,65 @@ import { Colors, Typography, Radius, Spacing, Shadow } from "../lib/theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Login">;
 
+const ROLES = [
+  {
+    key: "inspector",
+    label: "Inspector",
+    sub: "Field Officer",
+    email: "inspector@nirikshan.ai",
+    pass: "inspector123",
+  },
+  {
+    key: "admin",
+    label: "Admin",
+    sub: "Supervisor",
+    email: "admin@nirikshan.ai",
+    pass: "admin123",
+  },
+  {
+    key: "consumer",
+    label: "Consumer",
+    sub: "Public Mode",
+    email: "consumer@nirikshan.ai",
+    pass: "consumer123",
+  },
+];
+
 export default function LoginScreen({ navigation }: Props) {
-  const [email, setEmail] = useState("inspector@lminspect.app");
+  const [activeRoleKey, setActiveRoleKey] = useState("inspector");
+  const [email, setEmail] = useState("inspector@nirikshan.ai");
   const [password, setPassword] = useState("inspector123");
   const [loading, setLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
-  // Entrance animations
-  const logoScale = useRef(new Animated.Value(0.7)).current;
-  const logoOpacity = useRef(new Animated.Value(0)).current;
   const cardOpacity = useRef(new Animated.Value(0)).current;
-  const cardTranslateY = useRef(new Animated.Value(30)).current;
-  const glowPulse = useRef(new Animated.Value(0.6)).current;
+  const cardTranslateY = useRef(new Animated.Value(20)).current;
 
   useEffect(() => {
-    Animated.sequence([
-      Animated.parallel([
-        Animated.spring(logoScale, { toValue: 1, useNativeDriver: true, tension: 60, friction: 8 }),
-        Animated.timing(logoOpacity, { toValue: 1, duration: 500, useNativeDriver: true }),
-      ]),
-      Animated.parallel([
-        Animated.timing(cardOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
-        Animated.spring(cardTranslateY, { toValue: 0, useNativeDriver: true, tension: 50, friction: 8 }),
-      ]),
+    Animated.parallel([
+      Animated.timing(cardOpacity, {
+        toValue: 1,
+        duration: 450,
+        useNativeDriver: true,
+      }),
+      Animated.spring(cardTranslateY, {
+        toValue: 0,
+        useNativeDriver: true,
+        tension: 50,
+        friction: 8,
+      }),
     ]).start();
-
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowPulse, { toValue: 1, duration: 2000, useNativeDriver: true }),
-        Animated.timing(glowPulse, { toValue: 0.6, duration: 2000, useNativeDriver: true }),
-      ])
-    ).start();
   }, []);
+
+  function handleRoleSelect(role: typeof ROLES[0]) {
+    setActiveRoleKey(role.key);
+    setEmail(role.email);
+    setPassword(role.pass);
+  }
 
   async function handleLogin() {
     if (!email.trim() || !password.trim()) {
-      Alert.alert("Required", "Please enter your email and password.");
+      Alert.alert("Credentials Required", "Please enter your email and password.");
       return;
     }
     setLoading(true);
@@ -70,102 +98,170 @@ export default function LoginScreen({ navigation }: Props) {
       await SecureStore.setItemAsync("lm_user", JSON.stringify(data.user));
       navigation.replace("Main");
     } catch (err: any) {
-      const msg = err?.response?.data?.detail || "Check your credentials and ensure the backend is reachable.";
-      Alert.alert("Sign-in failed", msg);
+      const msg =
+        err?.response?.data?.detail ||
+        "Authentication failed. Please verify your credentials and ensure the backend is active.";
+      Alert.alert("Authentication Failure", msg);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        {/* Background Circles (decorative) */}
-        <View style={styles.bgCircle1} />
-        <View style={styles.bgCircle2} />
+    <SafeAreaView style={styles.root}>
+      <StatusBar barStyle="light-content" backgroundColor={Colors.bg} />
 
-        {/* Logo area */}
-        <Animated.View style={[styles.logoWrap, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
-          <Animated.View style={[styles.glowRing, { opacity: glowPulse }]} />
-          <View style={styles.logo}>
-            <Text style={styles.logoLM}>NAI</Text>
-          </View>
-          <Text style={styles.appName}>NirikshanAI</Text>
-          <Text style={styles.tagline}>Legal Metrology Inspection & Compliance Platform</Text>
-
-          <View style={styles.govBadge}>
-            <Text style={styles.govBadgeText}>🇮🇳 Department of Consumer Affairs</Text>
-          </View>
-        </Animated.View>
-
-        {/* Login Card */}
-        <Animated.View
-          style={[styles.card, { opacity: cardOpacity, transform: [{ translateY: cardTranslateY }] }]}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.cardTitle}>Field Inspector Sign-in</Text>
-          <Text style={styles.cardSubtitle}>Access is restricted to authorized Legal Metrology Officers</Text>
+          {/* Header Brand Section */}
+          <View style={styles.headerSection}>
+            <View style={styles.govBadge}>
+              <Text style={styles.govBadgeText}>
+                GOVERNMENT OF INDIA • LEGAL METROLOGY
+              </Text>
+            </View>
 
-          {/* Email */}
-          <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>Email Address</Text>
-            <TextInput
-              style={[styles.input, focusedField === "email" && styles.inputFocused]}
-              placeholder="officer@department.gov.in"
-              placeholderTextColor={Colors.textMuted}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              value={email}
-              onChangeText={setEmail}
-              onFocus={() => setFocusedField("email")}
-              onBlur={() => setFocusedField(null)}
-            />
+            <View style={styles.logoBadge}>
+              <Text style={styles.logoBadgeText}>NAI</Text>
+            </View>
+
+            <Text style={styles.appName}>NirikshanAI</Text>
+            <Text style={styles.tagline}>
+              Packaged Commodities Compliance & Inspection Platform
+            </Text>
           </View>
 
-          {/* Password */}
-          <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>Password</Text>
-            <TextInput
-              style={[styles.input, focusedField === "password" && styles.inputFocused]}
-              placeholder="••••••••"
-              placeholderTextColor={Colors.textMuted}
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-              onFocus={() => setFocusedField("password")}
-              onBlur={() => setFocusedField(null)}
-            />
+          {/* Symmetrical Role Segment Switcher */}
+          <View style={styles.roleSwitcherContainer}>
+            <Text style={styles.roleSwitcherLabel}>SELECT ACCESS ROLE</Text>
+            <View style={styles.roleSegment}>
+              {ROLES.map((r) => {
+                const isSelected = activeRoleKey === r.key;
+                return (
+                  <TouchableOpacity
+                    key={r.key}
+                    style={[
+                      styles.roleTab,
+                      isSelected && styles.roleTabActive,
+                    ]}
+                    onPress={() => handleRoleSelect(r)}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      style={[
+                        styles.roleTabText,
+                        isSelected && styles.roleTabTextActive,
+                      ]}
+                    >
+                      {r.label}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.roleTabSub,
+                        isSelected && styles.roleTabSubActive,
+                      ]}
+                    >
+                      {r.sub}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
 
-          {/* Sign-in Button */}
-          <TouchableOpacity
-            style={[styles.signInBtn, loading && styles.signInBtnDisabled]}
-            onPress={handleLogin}
-            disabled={loading}
-            activeOpacity={0.85}
+          {/* Main Login Form Card */}
+          <Animated.View
+            style={[
+              styles.card,
+              {
+                opacity: cardOpacity,
+                transform: [{ translateY: cardTranslateY }],
+              },
+            ]}
           >
-            {loading ? (
-              <View style={styles.loadingRow}>
-                <View style={styles.spinner} />
-                <Text style={styles.signInBtnText}>Authenticating…</Text>
+            <View style={styles.cardHeader}>
+              <Text style={styles.cardTitle}>Officer Authentication</Text>
+              <Text style={styles.cardSubtitle}>
+                Sign in to verify and enforce Legal Metrology standards
+              </Text>
+            </View>
+
+            {/* Email Input */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>OFFICIAL EMAIL ADDRESS</Text>
+              <View
+                style={[
+                  styles.inputWrapper,
+                  focusedField === "email" && styles.inputWrapperFocused,
+                ]}
+              >
+                <Text style={styles.inputIcon}>✉️</Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="officer@nirikshan.ai"
+                  placeholderTextColor={Colors.textMuted}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  value={email}
+                  onChangeText={setEmail}
+                  onFocus={() => setFocusedField("email")}
+                  onBlur={() => setFocusedField(null)}
+                />
               </View>
-            ) : (
-              <Text style={styles.signInBtnText}>Sign In  →</Text>
-            )}
-          </TouchableOpacity>
+            </View>
 
-          <Text style={styles.demoNote}>
-            Demo: inspector@lminspect.app / inspector123
-          </Text>
-        </Animated.View>
+            {/* Password Input */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>SECURITY PASSWORD</Text>
+              <View
+                style={[
+                  styles.inputWrapper,
+                  focusedField === "password" && styles.inputWrapperFocused,
+                ]}
+              >
+                <Text style={styles.inputIcon}>🔒</Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="••••••••"
+                  placeholderTextColor={Colors.textMuted}
+                  secureTextEntry
+                  value={password}
+                  onChangeText={setPassword}
+                  onFocus={() => setFocusedField("password")}
+                  onBlur={() => setFocusedField(null)}
+                />
+              </View>
+            </View>
 
-        {/* Footer */}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            NirikshanAI v1.0  ·  AI-assisted compliance, not a final legal determination
-          </Text>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+            {/* Submit CTA */}
+            <TouchableOpacity
+              style={[styles.submitButton, loading && styles.submitButtonDisabled]}
+              onPress={handleLogin}
+              disabled={loading}
+              activeOpacity={0.88}
+            >
+              <Text style={styles.submitButtonText}>
+                {loading ? "Authenticating Officer..." : "Sign In to Registry  →"}
+              </Text>
+            </TouchableOpacity>
+          </Animated.View>
+
+          {/* Statutory Footer Notice */}
+          <View style={styles.footerSection}>
+            <Text style={styles.footerLegal}>
+              Statutory Enforcement under The Legal Metrology Act, 2009 & Packaged Commodities Rules, 2011.
+            </Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -175,184 +271,208 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg,
   },
   scroll: {
-    flexGrow: 1,
-    alignItems: "center",
     paddingHorizontal: Spacing.xl,
-    paddingTop: 60,
-    paddingBottom: 32,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.xxl,
+    alignItems: "stretch",
   },
 
-  // Decorative background blobs
-  bgCircle1: {
-    position: "absolute",
-    width: 300,
-    height: 300,
-    borderRadius: 150,
-    backgroundColor: "rgba(59,130,246,0.06)",
-    top: -80,
-    right: -100,
-  },
-  bgCircle2: {
-    position: "absolute",
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: "rgba(124,58,237,0.04)",
-    bottom: 200,
-    left: -80,
-  },
-
-  // Logo
-  logoWrap: {
+  // Header Brand
+  headerSection: {
     alignItems: "center",
-    marginBottom: 36,
-    width: "100%",
+    marginBottom: Spacing.xl,
   },
-  glowRing: {
-    position: "absolute",
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: Colors.accentGlow,
-    top: -8,
+  govBadge: {
+    backgroundColor: Colors.accentSubtle,
+    borderWidth: 1,
+    borderColor: Colors.accentGlow,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    marginBottom: Spacing.md,
   },
-  logo: {
-    width: 72,
-    height: 72,
-    borderRadius: Radius.xl,
+  govBadgeText: {
+    color: Colors.accentLight,
+    fontSize: Typography.xxs,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.8,
+    textAlign: "center",
+  },
+  logoBadge: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: Colors.accent,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 14,
-    ...Shadow.accent,
+    marginBottom: Spacing.sm,
+    borderWidth: 2,
+    borderColor: Colors.accentLight,
+    ...Shadow.glowAccent,
   },
-  logoLM: {
-    color: "#fff",
+  logoBadgeText: {
+    color: "#FFF",
+    fontSize: Typography.xxl,
     fontWeight: Typography.extrabold,
-    fontSize: 26,
-    letterSpacing: 1,
+    letterSpacing: 1.5,
   },
   appName: {
     color: Colors.textPrimary,
-    fontSize: Typography.xxl,
-    fontWeight: Typography.bold,
-    letterSpacing: 0.3,
+    fontSize: Typography.xxxl,
+    fontWeight: Typography.extrabold,
+    letterSpacing: 0.5,
+    textAlign: "center",
   },
   tagline: {
     color: Colors.textSecondary,
-    fontSize: Typography.sm,
-    marginTop: 4,
-    letterSpacing: 0.3,
-  },
-  govBadge: {
-    marginTop: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: Radius.full,
-    backgroundColor: "rgba(255,255,255,0.05)",
-    borderWidth: 1,
-    borderColor: Colors.borderStrong,
-  },
-  govBadgeText: {
-    color: Colors.textSecondary,
     fontSize: Typography.xs,
-    letterSpacing: 0.5,
+    textAlign: "center",
+    marginTop: 4,
+    maxWidth: 300,
+    lineHeight: 18,
   },
 
-  // Form Card
-  card: {
-    width: "100%",
+  // Role Switcher
+  roleSwitcherContainer: {
+    marginBottom: Spacing.lg,
+  },
+  roleSwitcherLabel: {
+    color: Colors.textMuted,
+    fontSize: Typography.xxs,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.8,
+    marginBottom: Spacing.xs,
+    textAlign: "center",
+  },
+  roleSegment: {
+    flexDirection: "row",
     backgroundColor: Colors.bgCard,
-    borderRadius: Radius.xl,
+    borderRadius: Radius.md,
+    padding: 4,
     borderWidth: 1,
     borderColor: Colors.border,
-    padding: Spacing.xxl,
+  },
+  roleTab: {
+    flex: 1,
+    paddingVertical: Spacing.sm,
+    alignItems: "center",
+    borderRadius: Radius.sm,
+  },
+  roleTabActive: {
+    backgroundColor: Colors.accent,
+  },
+  roleTabText: {
+    color: Colors.textSecondary,
+    fontSize: Typography.xs,
+    fontWeight: Typography.bold,
+  },
+  roleTabTextActive: {
+    color: "#FFF",
+  },
+  roleTabSub: {
+    color: Colors.textMuted,
+    fontSize: Typography.xxs,
+    marginTop: 1,
+  },
+  roleTabSubActive: {
+    color: "#E0E7FF",
+  },
+
+  // Login Card
+  card: {
+    backgroundColor: Colors.bgCard,
+    borderRadius: Radius.xl,
+    padding: Spacing.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
     ...Shadow.card,
+  },
+  cardHeader: {
+    marginBottom: Spacing.lg,
   },
   cardTitle: {
     color: Colors.textPrimary,
     fontSize: Typography.lg,
     fontWeight: Typography.bold,
-    marginBottom: 4,
   },
   cardSubtitle: {
     color: Colors.textSecondary,
     fontSize: Typography.xs,
+    marginTop: 2,
     lineHeight: 17,
-    marginBottom: Spacing.xl,
   },
-  fieldGroup: {
+
+  // Inputs
+  inputGroup: {
     marginBottom: Spacing.md,
   },
-  fieldLabel: {
+  inputLabel: {
     color: Colors.textSecondary,
-    fontSize: Typography.xs,
-    fontWeight: Typography.medium,
+    fontSize: Typography.xxs,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.6,
     marginBottom: 6,
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
   },
-  input: {
-    backgroundColor: Colors.bgMuted,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 13,
-    color: Colors.textPrimary,
-    fontSize: Typography.base,
-  },
-  inputFocused: {
-    borderColor: Colors.borderFocus,
-    backgroundColor: Colors.bgElevated,
-  },
-  signInBtn: {
-    backgroundColor: Colors.accent,
-    borderRadius: Radius.md,
-    paddingVertical: 15,
-    alignItems: "center",
-    marginTop: Spacing.md,
-    ...Shadow.accent,
-  },
-  signInBtnDisabled: {
-    opacity: 0.7,
-  },
-  signInBtnText: {
-    color: "#fff",
-    fontSize: Typography.md,
-    fontWeight: Typography.semibold,
-    letterSpacing: 0.3,
-  },
-  loadingRow: {
+  inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    backgroundColor: Colors.bgMuted,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    height: 50,
+    paddingHorizontal: Spacing.md,
   },
-  spinner: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.3)",
-    borderTopColor: "#fff",
+  inputWrapperFocused: {
+    borderColor: Colors.accentLight,
+    backgroundColor: Colors.bgElevated,
   },
-  demoNote: {
-    color: Colors.textMuted,
-    fontSize: Typography.xs,
-    textAlign: "center",
+  inputIcon: {
+    fontSize: 16,
+    marginRight: Spacing.sm,
+  },
+  textInput: {
+    flex: 1,
+    color: Colors.textPrimary,
+    fontSize: Typography.sm,
+    height: 50,
+    ...Platform.select({
+      android: {
+        textAlignVertical: "center",
+      },
+    }),
+  },
+
+  // CTA
+  submitButton: {
+    backgroundColor: Colors.accent,
+    borderRadius: Radius.xl,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
     marginTop: Spacing.md,
-    fontStyle: "italic",
+    ...Shadow.glowAccent,
+  },
+  submitButtonDisabled: {
+    opacity: 0.6,
+  },
+  submitButtonText: {
+    color: "#FFF",
+    fontSize: Typography.sm,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.3,
   },
 
   // Footer
-  footer: {
-    marginTop: 28,
+  footerSection: {
+    marginTop: Spacing.xl,
     paddingHorizontal: Spacing.md,
+    alignItems: "center",
   },
-  footerText: {
+  footerLegal: {
     color: Colors.textMuted,
-    fontSize: Typography.xs,
+    fontSize: Typography.xxs,
     textAlign: "center",
-    lineHeight: 17,
+    lineHeight: 16,
   },
 });

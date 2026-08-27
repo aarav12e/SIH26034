@@ -6,7 +6,8 @@
   "page_count": 2,
   "title": "4313gi",
   "extraction_engine": "PyMuPDF",
-  "character_count": 4028,
+  "character_count": 4024,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [

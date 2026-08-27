@@ -4,9 +4,10 @@
   "checksum_sha256": "f3c7fb83b908062b15fad732fa8ec111fdb2a4cf675a24f6a5e3049218666f2a",
   "file_size_bytes": 2343190,
   "page_count": 2,
-  "title": "Packaged-Commodities-Amendment-2011-3",
+  "title": "Packaged Commodities Amendment 2011 3",
   "extraction_engine": "PyMuPDF",
-  "character_count": 4430,
+  "character_count": 4429,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [

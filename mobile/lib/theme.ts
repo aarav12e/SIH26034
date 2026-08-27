@@ -1,65 +1,81 @@
 /**
- * NirikshanAI — Mobile Design System Tokens
+ * NirikshanAI — Mobile Design System & Executive Theme Tokens
  *
- * Premium government-tech aesthetic:
- * - Deep navy background (authority, trust)
- * - Electric blue accent (action, AI)
- * - Clean whites and steel greys for data
- * - Status colors: green/red/amber/steel
- * - Typography: system Inter equivalent
+ * Professional GovTech & Regulatory Compliance Aesthetic:
+ * - Slate Onyx base with deep sapphire accents
+ * - Crisp contrast typography with strict hierarchy
+ * - Subtle glassmorphism and fine-line border geometry
+ * - Clear compliance status tokens (Emerald, Ruby, Amber, Slate)
  */
 
 export const Colors = {
-  // --- Backgrounds ---
-  bg: "#0B1120",           // deepest background
-  bgCard: "#111827",       // card surface
-  bgElevated: "#1A2235",   // elevated surface / modals
-  bgMuted: "#1E2A3A",      // subtle dividers, input bg
+  // --- Background Surfaces ---
+  bg: "#080C14",              // Deep Onyx canvas
+  bgCard: "#0F172A",          // Primary card background
+  bgElevated: "#152036",      // Elevated dialogs & floating bars
+  bgMuted: "#1E293B",         // Input surfaces, inactive pills
+  bgGlass: "rgba(15, 23, 42, 0.88)",
 
-  // --- Accent / Brand ---
-  accent: "#3B82F6",       // electric blue — primary CTA
-  accentLight: "#60A5FA",  // lighter blue for secondary
-  accentGlow: "rgba(59,130,246,0.18)", // glow behind accent elements
+  // --- Brand / Regulatory Accent ---
+  accent: "#2563EB",          // High-authority Sapphire Blue
+  accentLight: "#38BDF8",     // Cyan tint for highlights & focus
+  accentGlow: "rgba(37, 99, 235, 0.25)",
+  accentSubtle: "rgba(37, 99, 235, 0.12)",
+
+  // --- Shutter / Camera Controls ---
+  shutterOuter: "#FFFFFF",
+  shutterInner: "#2563EB",
+  shutterGlow: "rgba(56, 189, 248, 0.35)",
 
   // --- Gradients ---
-  gradientStart: "#0B1120",
-  gradientMid: "#0F1A2E",
-  gradientEnd: "#111827",
-  accentGradient1: "#2563EB",
-  accentGradient2: "#7C3AED",
+  gradientStart: "#080C14",
+  gradientMid: "#0D1527",
+  gradientEnd: "#111C33",
+  brandGradient1: "#1E40AF",
+  brandGradient2: "#3B82F6",
 
-  // --- Text ---
-  textPrimary: "#F0F6FF",    // headings
-  textSecondary: "#94A3B8",  // labels, subtitles
-  textMuted: "#4B5563",      // placeholders, disabled
+  // --- Typography Colors ---
+  textPrimary: "#F8FAFC",     // High-emphasis titles & numbers
+  textSecondary: "#94A3B8",   // Body labels & metadata
+  textMuted: "#64748B",       // Placeholders, captions, disabled
   textOnAccent: "#FFFFFF",
+  textOnDark: "#FFFFFF",
 
-  // --- Status ---
-  compliant: "#10B981",      // green
-  compliantBg: "rgba(16,185,129,0.12)",
-  nonCompliant: "#EF4444",   // red
-  nonCompliantBg: "rgba(239,68,68,0.12)",
-  partialCompliant: "#F59E0B", // amber
-  partialCompliantBg: "rgba(245,158,11,0.12)",
-  inconclusive: "#64748B",   // steel
-  inconclusiveBg: "rgba(100,116,139,0.12)",
+  // --- Regulatory Compliance Palettes ---
+  compliant: "#10B981",       // Statutory Compliant Emerald
+  compliantBg: "rgba(16, 185, 129, 0.12)",
+  compliantBorder: "rgba(16, 185, 129, 0.35)",
 
-  // --- Borders ---
+  nonCompliant: "#F43F5E",    // Statutory Non-Compliant Crimson
+  nonCompliantBg: "rgba(244, 63, 94, 0.12)",
+  nonCompliantBorder: "rgba(244, 63, 94, 0.35)",
+
+  partialCompliant: "#F59E0B",// Statutory Partial / Warning Amber
+  partialCompliantBg: "rgba(245, 158, 11, 0.12)",
+  partialCompliantBorder: "rgba(245, 158, 11, 0.35)",
+
+  inconclusive: "#94A3B8",    // Manual Review / Inconclusive Slate
+  inconclusiveBg: "rgba(148, 163, 184, 0.12)",
+  inconclusiveBorder: "rgba(148, 163, 184, 0.35)",
+
+  // --- Borders & Separators ---
   border: "#1E293B",
-  borderFocus: "#3B82F6",
+  borderLight: "#334155",
   borderStrong: "#334155",
+  borderFocus: "#38BDF8",
 
-  // --- Nav Bar ---
-  navBg: "#0D1527",
+  // --- Navigation ---
+  navBg: "#0B1120",
   navBorder: "#1E293B",
-  navActive: "#3B82F6",
-  navInactive: "#4B5563",
+  navActive: "#38BDF8",
+  navInactive: "#64748B",
 };
 
 export const Typography = {
   // Sizes
+  xxs: 10,
   xs: 11,
-  sm: 12,
+  sm: 13,
   base: 14,
   md: 15,
   lg: 17,
@@ -74,10 +90,10 @@ export const Typography = {
   bold: "700" as const,
   extrabold: "800" as const,
 
-  // Line heights
+  // Line Heights
   tight: 1.2,
   normal: 1.5,
-  relaxed: 1.7,
+  relaxed: 1.65,
 };
 
 export const Spacing = {
@@ -92,11 +108,12 @@ export const Spacing = {
 };
 
 export const Radius = {
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 18,
-  xxl: 24,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 28,
   full: 9999,
 };
 
@@ -104,22 +121,53 @@ export const Shadow = {
   card: {
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 6,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 5,
   },
-  accent: {
-    shadowColor: "#3B82F6",
+  glowAccent: {
+    shadowColor: "#2563EB",
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
+    shadowOpacity: 0.5,
+    shadowRadius: 14,
     elevation: 8,
+  },
+  shutter: {
+    shadowColor: "#38BDF8",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 20,
+    elevation: 10,
   },
 };
 
-export const OutcomeConfig: Record<string, { color: string; bg: string; label: string; icon: string }> = {
-  compliant: { color: Colors.compliant, bg: Colors.compliantBg, label: "Compliant", icon: "✓" },
-  non_compliant: { color: Colors.nonCompliant, bg: Colors.nonCompliantBg, label: "Non-Compliant", icon: "✗" },
-  partially_compliant: { color: Colors.partialCompliant, bg: Colors.partialCompliantBg, label: "Partial", icon: "~" },
-  inconclusive: { color: Colors.inconclusive, bg: Colors.inconclusiveBg, label: "Inconclusive", icon: "?" },
+export const OutcomeConfig: Record<string, { color: string; bg: string; border: string; label: string; icon: string }> = {
+  compliant: {
+    color: Colors.compliant,
+    bg: Colors.compliantBg,
+    border: Colors.compliantBorder,
+    label: "Compliant",
+    icon: "✓",
+  },
+  non_compliant: {
+    color: Colors.nonCompliant,
+    bg: Colors.nonCompliantBg,
+    border: Colors.nonCompliantBorder,
+    label: "Non-Compliant",
+    icon: "✕",
+  },
+  partially_compliant: {
+    color: Colors.partialCompliant,
+    bg: Colors.partialCompliantBg,
+    border: Colors.partialCompliantBorder,
+    label: "Partial",
+    icon: "!",
+  },
+  inconclusive: {
+    color: Colors.inconclusive,
+    bg: Colors.inconclusiveBg,
+    border: Colors.inconclusiveBorder,
+    label: "Inconclusive",
+    icon: "?",
+  },
 };

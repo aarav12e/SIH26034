@@ -4,9 +4,10 @@
   "checksum_sha256": "167895c9fce5472ecfa843e93fac4a7dfd8b715f9f9a9c31c788bdd8df3ebc6e",
   "file_size_bytes": 549458,
   "page_count": 2,
-  "title": "Packaged-Commodities-Second-Amendment-2025-12-02",
+  "title": "Packaged Commodities Second Amendment 2025 12 02",
   "extraction_engine": "PyMuPDF",
-  "character_count": 3202,
+  "character_count": 3201,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [

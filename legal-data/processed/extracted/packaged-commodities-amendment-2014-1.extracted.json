@@ -4,9 +4,10 @@
   "checksum_sha256": "ac5a84eddcc8a2c44a691cbfb4b704d8452ad6e3860f82dfbc5cddf9eb62cdc3",
   "file_size_bytes": 382469,
   "page_count": 2,
-  "title": "Packaged-Commodities-Amendment-2014-1",
+  "title": "Packaged Commodities Amendment 2014 1",
   "extraction_engine": "PyMuPDF",
   "character_count": 18,
+  "ocr_pages_count": 0,
   "is_probably_scanned": true,
   "extraction_status": "warning_scanned",
   "pages": [

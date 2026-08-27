@@ -4,9 +4,10 @@
   "checksum_sha256": "15fc08f3139087a0a1e493a2ace5f1c640e132317363ef58591622ea26ddb50a",
   "file_size_bytes": 1054148,
   "page_count": 2,
-  "title": "Packaged-Commodities-Third-Amendment-2022",
+  "title": "Packaged Commodities Third Amendment 2022",
   "extraction_engine": "PyMuPDF",
-  "character_count": 4982,
+  "character_count": 4981,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [

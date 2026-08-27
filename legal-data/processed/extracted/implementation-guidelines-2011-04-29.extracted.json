@@ -1,0 +1,23 @@
+{
+  "file_name": "implementation-guidelines-2011-04-29.pdf",
+  "file_path": "/Users/aarav/Desktop/Project/SIH26034/legal-data/raw/guidelines/implementation-guidelines-2011-04-29.pdf",
+  "checksum_sha256": "721ecee26e321e94712b0d40683d18a78792fc4e1c667d9cb08f957bd0e607ec",
+  "file_size_bytes": 624995,
+  "page_count": 2,
+  "title": "Implementation Guidelines 2011 04 29",
+  "extraction_engine": "PyMuPDF",
+  "character_count": 18,
+  "ocr_pages_count": 0,
+  "is_probably_scanned": true,
+  "extraction_status": "warning_scanned",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": ""
+    },
+    {
+      "page_number": 2,
+      "text": ""
+    }
+  ]
+}

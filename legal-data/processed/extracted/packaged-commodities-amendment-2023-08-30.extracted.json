@@ -4,9 +4,10 @@
   "checksum_sha256": "d297b06f02ac0a3f608757a7932987e85960dbdf7722b399ae2b070bd969c5d3",
   "file_size_bytes": 472307,
   "page_count": 2,
-  "title": "Packaged-Commodities-Amendment-2023-08-30",
+  "title": "Packaged Commodities Amendment 2023 08 30",
   "extraction_engine": "PyMuPDF",
-  "character_count": 3298,
+  "character_count": 3297,
+  "ocr_pages_count": 0,
   "is_probably_scanned": false,
   "extraction_status": "success",
   "pages": [
