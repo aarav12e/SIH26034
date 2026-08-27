@@ -9,10 +9,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 30 * 1000,       // Keep data fresh for 30s
-            gcTime: 5 * 60 * 1000,      // Cache memory for 5 mins
-            refetchOnWindowFocus: false,// Prevent excessive refetches on tab switch
-            retry: 1,                   // Auto-retry once on network hiccups
+            staleTime: 60 * 1000,        // Cache data fresh for 60 seconds (instant page transitions)
+            gcTime: 10 * 60 * 1000,      // Keep cache in memory for 10 minutes
+            refetchOnWindowFocus: false, // Prevent redundant background fetches on tab switch
+            refetchOnReconnect: true,    // Auto-refresh when internet reconnects
+            retry: 1,                    // Smooth auto-retry on transient cold starts
           },
         },
       })

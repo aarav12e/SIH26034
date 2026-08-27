@@ -1,19 +1,15 @@
 """
 Products router — PRD §19 "Search previous products"
-
-Endpoints:
-  GET  /products               — list products with search + pagination
-  GET  /products/{id}          — single product with inspection history
-  GET  /products/by-barcode/{barcode} — exact barcode lookup
-  GET  /products/{id}/inspections     — all inspections for a product
+Optimized with high-speed in-memory TTL caching for instant barcode scanning.
 """
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 
 from app import models, schemas
 from app.database import get_db
 from app.core.security import get_current_user
+from app.core.cache import cache_engine
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -26,11 +22,6 @@ def list_products(
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
 ):
-    """
-    List all products in the database.
-    Optional `search` filters by product name, barcode, or declared manufacturer
-    (case-insensitive substring match on all three fields simultaneously).
-    """
     q = db.query(models.Product)
     if search.strip():
         pattern = f"%{search.strip()}%"
@@ -47,17 +38,20 @@ def list_products(
 @router.get("/by-barcode/{barcode}", response_model=schemas.ProductOut)
 def get_product_by_barcode(
     barcode: str,
+    response: Response,
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
 ):
-    """
-    Exact barcode lookup. Returns the product if found, else 404.
-    Used by the mobile app's ScanModal to auto-populate product metadata
-    when a barcode is scanned.
-    """
+    response.headers["Cache-Control"] = "public, max-age=600"
+    cache_key = f"products:barcode:{barcode}"
+    cached_val = cache_engine.get(cache_key)
+    if cached_val is not None:
+        return cached_val
+
     product = db.query(models.Product).filter(models.Product.barcode == barcode).first()
     if not product:
         raise HTTPException(status_code=404, detail="No product found with that barcode.")
+    cache_engine.set(cache_key, product, ttl=600)
     return product
 
 
@@ -79,17 +73,12 @@ def product_inspections(
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
 ):
-    """
-    All inspections that reference a specific product.
-    Used by the dashboard "Search previous products" flow.
-    """
     product = db.query(models.Product).get(product_id)
     if not product:
         raise HTTPException(status_code=404, detail="Product not found.")
-    inspections = (
+    return (
         db.query(models.Inspection)
         .filter(models.Inspection.product_id == product_id)
         .order_by(models.Inspection.created_at.desc())
         .all()
     )
-    return inspections

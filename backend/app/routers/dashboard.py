@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 from sqlalchemy import func, cast, Date
 from datetime import datetime, timedelta
@@ -6,12 +6,23 @@ from datetime import datetime, timedelta
 from app import models, schemas
 from app.database import get_db
 from app.core.security import require_role, get_current_user
+from app.core.cache import cache_engine
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 
 @router.get("/stats", response_model=schemas.DashboardStats)
-def stats(db: Session = Depends(get_db), user: models.User = Depends(require_role("admin", "inspector"))):
+def stats(
+    response: Response,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(require_role("admin", "inspector")),
+):
+    response.headers["Cache-Control"] = "public, max-age=15, stale-while-revalidate=15"
+    cache_key = f"dashboard:stats:{user.id}:{user.role}"
+    cached_val = cache_engine.get(cache_key)
+    if cached_val is not None:
+        return cached_val
+
     q = db.query(models.Inspection)
     if user.role == models.UserRole.inspector:
         q = q.filter(models.Inspection.inspector_id == user.id)
@@ -25,7 +36,7 @@ def stats(db: Session = Depends(get_db), user: models.User = Depends(require_rol
         pending_query = pending_query.join(models.Inspection).filter(models.Inspection.inspector_id == user.id)
     pending_review = pending_query.count()
 
-    return schemas.DashboardStats(
+    data = schemas.DashboardStats(
         total_inspections=total,
         compliant=count_outcome(models.ComplianceOutcome.compliant),
         non_compliant=count_outcome(models.ComplianceOutcome.non_compliant),
@@ -33,11 +44,22 @@ def stats(db: Session = Depends(get_db), user: models.User = Depends(require_rol
         inconclusive=count_outcome(models.ComplianceOutcome.inconclusive),
         pending_review=pending_review,
     )
+    cache_engine.set(cache_key, data, ttl=30)
+    return data
 
 
 @router.get("/enforcement-activity")
-def enforcement_activity(db: Session = Depends(get_db), user: models.User = Depends(require_role("admin", "inspector"))):
-    """Aggregated enforcement statistics for violation monitoring & activity dashboards."""
+def enforcement_activity(
+    response: Response,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(require_role("admin", "inspector")),
+):
+    response.headers["Cache-Control"] = "public, max-age=30"
+    cache_key = "dashboard:enforcement:activity"
+    cached_val = cache_engine.get(cache_key)
+    if cached_val is not None:
+        return cached_val
+
     total_violations = db.query(models.Violation).filter(models.Violation.result == models.ComplianceOutcome.non_compliant).count()
     reviewed_violations = db.query(models.Violation).filter(
         models.Violation.result == models.ComplianceOutcome.non_compliant,
@@ -45,7 +67,6 @@ def enforcement_activity(db: Session = Depends(get_db), user: models.User = Depe
     ).count()
     pending_enforcement = total_violations - reviewed_violations
 
-    # Breakdown by rule code / explanation
     top_violations = (
         db.query(
             models.Rule.code,
@@ -61,7 +82,6 @@ def enforcement_activity(db: Session = Depends(get_db), user: models.User = Depe
         .all()
     )
 
-    # Activity timeline (last 7 days)
     seven_days_ago = datetime.utcnow() - timedelta(days=7)
     recent_inspections = (
         db.query(
@@ -74,7 +94,7 @@ def enforcement_activity(db: Session = Depends(get_db), user: models.User = Depe
         .all()
     )
 
-    return {
+    result = {
         "total_violations_detected": total_violations,
         "reviewed_violations": reviewed_violations,
         "pending_enforcement_actions": pending_enforcement,
@@ -92,11 +112,17 @@ def enforcement_activity(db: Session = Depends(get_db), user: models.User = Depe
             for r in recent_inspections
         ],
     }
+    cache_engine.set(cache_key, result, ttl=30)
+    return result
 
 
 @router.get("/inspector-performance")
 def inspector_performance(db: Session = Depends(get_db), user: models.User = Depends(require_role("admin"))):
-    """Admin inspector leaderboard / performance metrics."""
+    cache_key = "dashboard:inspector:performance"
+    cached_val = cache_engine.get(cache_key)
+    if cached_val is not None:
+        return cached_val
+
     inspectors = db.query(models.User).filter(models.User.role == models.UserRole.inspector).all()
     result = []
     for insp in inspectors:
@@ -114,4 +140,5 @@ def inspector_performance(db: Session = Depends(get_db), user: models.User = Dep
             "inspections_conducted": insp_count,
             "violations_found": viol_count,
         })
+    cache_engine.set(cache_key, result, ttl=30)
     return result

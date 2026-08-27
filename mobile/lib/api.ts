@@ -17,6 +17,33 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+// --- High-Speed Mobile Memory Cache Engine ---
+const memoryCache = new Map<string, { data: any; expiry: number }>();
+
+function getCached<T>(key: string): T | null {
+  const item = memoryCache.get(key);
+  if (!item) return null;
+  if (Date.now() > item.expiry) {
+    memoryCache.delete(key);
+    return null;
+  }
+  return item.data as T;
+}
+
+function setCached(key: string, data: any, ttlMs: number = 30000) {
+  memoryCache.set(key, { data, expiry: Date.now() + ttlMs });
+}
+
+export function clearMobileCache(prefix?: string) {
+  if (!prefix) {
+    memoryCache.clear();
+    return;
+  }
+  for (const k of memoryCache.keys()) {
+    if (k.startsWith(prefix)) memoryCache.delete(k);
+  }
+}
+
 export interface UserOut {
   id: string;
   email: string;
@@ -69,6 +96,7 @@ export interface InspectionDetailOut extends InspectionOut {
 }
 
 export async function loginRequest(email: string, password: string) {
+  clearMobileCache();
   const { data } = await api.post("/auth/login", { email, password });
   return data as { access_token: string; user: UserOut };
 }
@@ -79,24 +107,44 @@ export async function createInspection(payload: {
   location_note?: string;
   notes?: string;
 }) {
+  clearMobileCache("inspections");
   const { data } = await api.post<InspectionOut>("/inspections", payload);
   return data;
 }
 
-export async function listInspections(search?: string) {
+export async function listInspections(search?: string, forceRefresh = false) {
+  const cacheKey = `inspections:list:${search || "all"}`;
+  if (!forceRefresh) {
+    const cached = getCached<InspectionOut[]>(cacheKey);
+    if (cached) return cached;
+  }
+
   const params = search ? { search } : {};
   const { data } = await api.get<InspectionOut[]>("/inspections", { params });
+  setCached(cacheKey, data, 30000); // 30s cache for 0ms tab switching
   return data;
 }
 
-export async function getInspection(id: string) {
+export async function getInspection(id: string, forceRefresh = false) {
+  const cacheKey = `inspections:detail:${id}`;
+  if (!forceRefresh) {
+    const cached = getCached<InspectionDetailOut>(cacheKey);
+    if (cached) return cached;
+  }
+
   const { data } = await api.get<InspectionDetailOut>(`/inspections/${id}`);
+  setCached(cacheKey, data, 15000); // 15s cache
   return data;
 }
 
 export async function lookupProductByBarcode(barcode: string) {
+  const cacheKey = `products:barcode:${barcode}`;
+  const cached = getCached<ProductOut>(cacheKey);
+  if (cached) return cached;
+
   try {
     const { data } = await api.get<ProductOut>(`/products/by-barcode/${barcode}`);
+    setCached(cacheKey, data, 300000); // 5 mins cache
     return data;
   } catch {
     return null;
@@ -104,6 +152,7 @@ export async function lookupProductByBarcode(barcode: string) {
 }
 
 export async function uploadImage(inspectionId: string, uri: string, surfaceLabel = "front") {
+  clearMobileCache(`inspections:detail:${inspectionId}`);
   const form = new FormData();
   form.append("surface_label", surfaceLabel);
   // @ts-ignore - React Native FormData file shape
@@ -115,11 +164,13 @@ export async function uploadImage(inspectionId: string, uri: string, surfaceLabe
 }
 
 export async function analyzeInspection(inspectionId: string) {
+  clearMobileCache(`inspections`);
   const { data } = await api.post<InspectionDetailOut>(`/inspections/${inspectionId}/analyze`);
   return data;
 }
 
 export async function editDeclaration(declarationId: string, normalizedValue: string) {
+  clearMobileCache("inspections");
   const { data } = await api.patch<DeclarationOut>(`/inspections/declarations/${declarationId}`, {
     normalized_value: normalizedValue,
   });
@@ -127,11 +178,13 @@ export async function editDeclaration(declarationId: string, normalizedValue: st
 }
 
 export async function recalculate(inspectionId: string) {
+  clearMobileCache(`inspections:detail:${inspectionId}`);
   const { data } = await api.post<InspectionDetailOut>(`/inspections/${inspectionId}/recalculate`);
   return data;
 }
 
 export async function finalizeInspection(inspectionId: string) {
+  clearMobileCache("inspections");
   const { data } = await api.post<InspectionOut>(`/inspections/${inspectionId}/finalize`);
   return data;
 }

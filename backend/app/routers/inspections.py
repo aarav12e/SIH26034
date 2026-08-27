@@ -14,6 +14,7 @@ from app.core.storage import save_upload_file
 from app.services.ocr_service import ocr_service
 from app.services.compliance_service import compliance_service
 from app.rules.seed_rules import seed_default_rule_version
+from app.core.cache import cache_engine
 
 router = APIRouter(prefix="/inspections", tags=["inspections"])
 
@@ -53,6 +54,7 @@ def create_inspection(
     _log(db, inspection.id, user.id, "CREATED", f"Inspection {inspection.inspection_number} created")
     db.commit()
     db.refresh(inspection)
+    cache_engine.invalidate(r"^dashboard:")
     return inspection
 
 
@@ -264,4 +266,5 @@ def finalize_inspection(
     _log(db, inspection_id, user.id, "FINALIZED", f"Final outcome: {inspection.outcome}")
     db.commit()
     db.refresh(inspection)
+    cache_engine.invalidate(r"^dashboard:")
     return inspection
