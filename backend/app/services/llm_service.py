@@ -258,10 +258,22 @@ IMPORTANT:
 - box_2d must be normalized coordinates from 0 to 1000 representing the exact bounding box of the declaration on the image: [top_y, left_x, bottom_y, right_x]. If a field is missing, set box_2d to null.
 - Do NOT invent declarations! If a field is missing on the package, mark it with "value": "NOT DECLARED / MISSING", "valid": false, and "box_2d": null."""
 
-                resp = client.models.generate_content(
-                    model="gemini-2.5-flash",
-                    contents=[part, prompt]
-                )
+                resp = None
+                for model_candidate in ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-flash-latest", "gemini-2.5-flash"]:
+                    try:
+                        resp = client.models.generate_content(
+                            model=model_candidate,
+                            contents=[part, prompt]
+                        )
+                        if resp and resp.text:
+                            break
+                    except Exception as model_err:
+                        print(f"Gemini model {model_candidate} warning (will try fallback): {model_err}")
+                        continue
+
+                if not resp or not resp.text:
+                    raise RuntimeError("All Gemini model candidates exhausted or rate limited.")
+
                 text = resp.text.strip()
                 if "```json" in text:
                     text = text.split("```json")[1].split("```")[0].strip()
