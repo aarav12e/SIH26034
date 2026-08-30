@@ -203,7 +203,7 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
         ],
         [
             Paragraph("<b>Retail Premise / Jurisdiction:</b>", style_cell),
-            Paragraph(inspection.location_note or "Field Inspection Jurisdiction", style_cell),
+            Paragraph(f"{inspection.location_note or 'Field Jurisdiction'}<br/><font size='7' color='#0284c7'>GPS: {inspection.geo_lat:.4f}° N, {inspection.geo_lng:.4f}° E</font>" if (inspection.geo_lat and inspection.geo_lng) else (inspection.location_note or "Field Inspection Jurisdiction"), style_cell),
             Paragraph("<b>Audit Verdict:</b>", style_cell),
             Paragraph(verdict_text, style_cell),
         ],

@@ -18,19 +18,23 @@ import {
   Package,
   ScrollText,
   Home,
+  Globe,
 } from "lucide-react";
 import clsx from "clsx";
 import LoginModal from "./LoginModal";
+import { useTranslation, SUPPORTED_LANGUAGES, LanguageCode } from "@/lib/i18n";
 
 interface NavbarProps {
   onOpenScan?: () => void;
 }
 
 export default function Navbar({ onOpenScan }: NavbarProps) {
+  const { language, setLanguage, t } = useTranslation();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [user, setUser] = useState<{ full_name: string; role: string; email: string } | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
@@ -53,31 +57,21 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
     router.push("/");
   }
 
-  // Dynamic Navigation items:
-  // When logged in as Officer/Admin, show all options right here in the top Navbar!
-  const navLinks = user
-    ? [
-        { name: "Home", href: "/", icon: Home, authRequired: false },
-        { name: "Scan & Check", href: "#scan", icon: Camera, onClick: onOpenScan, authRequired: false, isScan: true },
-        { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, authRequired: true },
-        { name: "Inspections", href: "/inspections", icon: ClipboardList, authRequired: true },
-        { name: "Violations", href: "/violations", icon: AlertTriangle, authRequired: true, badge: "Live" },
-        { name: "Products", href: "/products", icon: Package, authRequired: true },
-        { name: "Rules", href: "/rules", icon: ScrollText, authRequired: true },
-      ]
-    : [
-        { name: "Home", href: "/", icon: Home, authRequired: false },
-        { name: "Scan & Check", href: "#scan-section", icon: Camera, onClick: onOpenScan, authRequired: false, isScan: true },
-        { name: "Rules", href: "/rules", icon: ScrollText, authRequired: true },
-        { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, authRequired: true },
-        { name: "Reports & History", href: "/inspections", icon: ClipboardList, authRequired: true },
-        { name: "About", href: "/#about-section", icon: Scale, authRequired: false },
-      ];
+  // Dynamic Navigation items using active language translation
+  const navLinks = [
+    { name: t("nav_home"), href: "/", icon: Home, authRequired: false },
+    { name: t("nav_scan"), href: "#scan", icon: Camera, onClick: onOpenScan, authRequired: false, isScan: true },
+    { name: t("nav_dashboard"), href: "/dashboard", icon: LayoutDashboard, authRequired: false },
+    { name: t("nav_inspections"), href: "/inspections", icon: ClipboardList, authRequired: false },
+    { name: t("nav_violations"), href: "/violations", icon: AlertTriangle, authRequired: false, badge: "Live" },
+    { name: t("nav_products"), href: "/products", icon: Package, authRequired: false },
+    { name: t("nav_rules"), href: "/rules", icon: ScrollText, authRequired: false },
+  ];
 
   return (
     <>
       <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-[0_1px_12px_rgba(0,0,0,0.03)] transition-all">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
           {/* Logo Section */}
           <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
             <div className="relative flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl border-2 border-forest-700 bg-forest-50/50 text-forest-800 transition-transform group-hover:scale-105">
@@ -91,28 +85,28 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
                 </span>
               </div>
               <span className="text-[9.5px] sm:text-[10.5px] font-semibold text-slate-500 tracking-tight -mt-0.5">
-                Legal Metrology Compliance
+                {t("app_subtitle")}
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation Links: All Options in Main Navbar */}
-          <nav className="hidden lg:flex items-center gap-6">
+          <nav className="hidden lg:flex items-center gap-2 xl:gap-4 shrink-0 whitespace-nowrap">
             {navLinks.map((link) => {
-              const isHome = link.name === "Home";
-              const isActive = isHome ? pathname === "/" : pathname.startsWith(link.href) && link.href !== "#";
+              const isHome = link.href === "/";
+              const isActive = isHome ? pathname === "/" : pathname.startsWith(link.href) && link.href !== "#scan";
 
-              // Special highlight for Scan & Check action button
+              // Special highlight for Scan & Check action button (Always on 1 single line)
               if (link.isScan) {
                 return (
                   <button
-                    key={link.name}
+                    key={link.href + link.name}
                     type="button"
                     onClick={link.onClick}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-50 hover:bg-forest-100 text-forest-850 border border-forest-200 text-xs font-extrabold transition-all cursor-pointer hover:shadow-xs"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-forest-50 hover:bg-forest-100 text-forest-850 border border-forest-200 text-xs font-extrabold transition-all cursor-pointer hover:shadow-xs whitespace-nowrap shrink-0"
                   >
-                    <Camera size={14} className="stroke-[2.2] text-forest-700" />
-                    <span>{link.name}</span>
+                    <Camera size={14} className="stroke-[2.2] text-forest-700 shrink-0" />
+                    <span className="whitespace-nowrap">{link.name}</span>
                   </button>
                 );
               }
@@ -120,24 +114,10 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
               if (link.onClick) {
                 return (
                   <button
-                    key={link.name}
+                    key={link.href + link.name}
                     type="button"
                     onClick={link.onClick}
-                    className="text-sm font-semibold text-slate-600 hover:text-forest-800 transition-colors py-1 cursor-pointer"
-                  >
-                    {link.name}
-                  </button>
-                );
-              }
-
-              // When not signed in, clicking protected links opens the login modal
-              if (link.authRequired && !user) {
-                return (
-                  <button
-                    key={link.name}
-                    type="button"
-                    onClick={() => setLoginModalOpen(true)}
-                    className="text-sm font-semibold text-slate-600 hover:text-forest-800 transition-colors py-1 cursor-pointer"
+                    className="text-xs xl:text-sm font-semibold text-slate-600 hover:text-forest-800 transition-colors py-1 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {link.name}
                   </button>
@@ -146,16 +126,16 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
 
               return (
                 <Link
-                  key={link.name}
+                  key={link.href + link.name}
                   href={link.href}
                   className={clsx(
-                    "inline-flex items-center gap-1.5 text-sm font-semibold transition-all py-1 relative",
+                    "inline-flex items-center gap-1 text-xs xl:text-sm font-semibold transition-all py-1 relative whitespace-nowrap shrink-0",
                     isActive
                       ? "text-forest-850 font-bold"
                       : "text-slate-600 hover:text-forest-800"
                   )}
                 >
-                  <span>{link.name}</span>
+                  <span className="whitespace-nowrap">{link.name}</span>
                   {link.badge && (
                     <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
                       {link.badge}
@@ -169,8 +149,54 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
             })}
           </nav>
 
-          {/* Right Action: Login / User Profile */}
-          <div className="hidden sm:flex items-center gap-3 shrink-0">
+          {/* Right Action: Language Switcher & Login / User Profile */}
+          <div className="hidden sm:flex items-center gap-2.5 shrink-0">
+            {/* Multi-Lingual 3-Language Selector: English, Hindi, Kannada */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setLangDropdownOpen(!langDropdownOpen)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95"
+                title="Switch Language / भाषा / ಭಾಷೆ"
+              >
+                <span className="text-sm">{SUPPORTED_LANGUAGES.find((l) => l.code === language)?.flag || "🌐"}</span>
+                <span className="font-semibold">
+                  {SUPPORTED_LANGUAGES.find((l) => l.code === language)?.nativeName || "English"}
+                </span>
+                <ChevronDown size={12} className="text-slate-400" />
+              </button>
+
+              {langDropdownOpen && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-50 animate-fade-in">
+                  <div className="px-3.5 py-1 text-[10px] font-extrabold uppercase text-slate-400 border-b border-slate-100 mb-1">
+                    Select Language / भाषा / ಭಾಷೆ
+                  </div>
+                  {SUPPORTED_LANGUAGES.map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => {
+                        setLanguage(l.code);
+                        setLangDropdownOpen(false);
+                      }}
+                      className={clsx(
+                        "w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer",
+                        language === l.code
+                          ? "bg-forest-50 text-forest-900 font-bold"
+                          : "text-slate-700 hover:bg-slate-50"
+                      )}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm">{l.flag}</span>
+                        <span>{l.nativeName}</span>
+                      </div>
+                      <span className="text-[10px] text-slate-400 font-normal">{l.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {user ? (
               <div className="relative">
                 <button
@@ -309,8 +335,8 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
 
             {navLinks.map((link) => {
               const Icon = link.icon || Shield;
-              const isHome = link.name === "Home";
-              const isActive = isHome ? pathname === "/" : pathname.startsWith(link.href) && link.href !== "#";
+              const isHome = link.href === "/";
+              const isActive = isHome ? pathname === "/" : pathname.startsWith(link.href) && link.href !== "#scan";
 
               if (link.isScan) {
                 return (

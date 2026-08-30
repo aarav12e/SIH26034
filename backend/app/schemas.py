@@ -65,6 +65,13 @@ class InspectionOut(BaseModel):
     outcome: Optional[str]
     location_note: Optional[str]
     notes: Optional[str]
+    geo_lat: Optional[float] = None
+    geo_lng: Optional[float] = None
+    geo_address: Optional[str] = None
+    source_type: Optional[str] = "physical_label"
+    source_url: Optional[str] = None
+    notice_dispatched_at: Optional[datetime] = None
+    notice_recipient: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     finalized_at: Optional[datetime]
@@ -72,6 +79,17 @@ class InspectionOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class AuditUrlRequest(BaseModel):
+    url: str
+
+
+class DispatchNoticeRequest(BaseModel):
+    recipient_email: str
+    recipient_phone: Optional[str] = None
+    subject: Optional[str] = None
+    custom_message: Optional[str] = None
 
 
 class DeclarationOut(BaseModel):

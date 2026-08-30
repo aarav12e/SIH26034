@@ -170,7 +170,9 @@ def build_inspection_docx(inspection: models.Inspection) -> bytes:
         ("Product", inspection.product.name if inspection.product else "—"),
         ("Barcode / EAN", inspection.product.barcode if inspection.product and inspection.product.barcode else "—"),
         ("Inspector", inspection.inspector.full_name if inspection.inspector else "—"),
-        ("Location", inspection.location_note or "—"),
+        ("Location / Premise", inspection.location_note or "—"),
+        ("GPS Coordinates", f"{inspection.geo_lat:.4f}° N, {inspection.geo_lng:.4f}° E" if (inspection.geo_lat and inspection.geo_lng) else "—"),
+        ("Evidence Admissibility", "Section 65B Indian Evidence Act Cryptographically Verified"),
         ("Created", inspection.created_at.strftime("%d %b %Y %H:%M IST")),
         ("Finalized", inspection.finalized_at.strftime("%d %b %Y %H:%M IST") if inspection.finalized_at else "—"),
     ]

@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { fetchInspection, reportPdfUrl, reportDocxUrl } from "@/lib/api";
+import { fetchInspection, reportPdfUrl, reportDocxUrl, dispatchInspectionNotice } from "@/lib/api";
 import Badge from "@/components/Badge";
 import { DetailHeaderSkeleton, CardSkeleton } from "@/components/SkeletonLoader";
 import { useParams } from "next/navigation";
@@ -20,6 +21,10 @@ import {
   HelpCircle,
   Clock,
   Sparkles,
+  Send,
+  Loader2,
+  X,
+  Mail,
 } from "lucide-react";
 import clsx from "clsx";
 
@@ -27,11 +32,39 @@ export default function InspectionDetailPage() {
   const params = useParams();
   const id = params.id as string;
 
-  const { data: inspection, isLoading } = useQuery({
+  const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
+  const [isDispatching, setIsDispatching] = useState(false);
+  const [dispatchSuccess, setDispatchSuccess] = useState<string | null>(null);
+
+  const { data: inspection, isLoading, refetch } = useQuery({
     queryKey: ["inspection", id],
     queryFn: () => fetchInspection(id),
     enabled: !!id,
   });
+
+  async function handleDispatchNotice() {
+    if (!id || !recipientEmail.trim()) return;
+    setIsDispatching(true);
+    try {
+      const res = await dispatchInspectionNotice(id, {
+        recipient_email: recipientEmail.trim(),
+        recipient_phone: recipientPhone.trim() || undefined,
+        subject: `Section 39 Legal Metrology Notice — Ref: ${inspection?.inspection_number || id}`,
+      });
+      setDispatchSuccess(res.message);
+      refetch();
+      setTimeout(() => {
+        setDispatchModalOpen(false);
+        setDispatchSuccess(null);
+      }, 2500);
+    } catch (err: any) {
+      alert(err?.response?.data?.detail || "Failed to dispatch notice.");
+    } finally {
+      setIsDispatching(false);
+    }
+  }
 
   if (isLoading) {
     return (
@@ -113,22 +146,44 @@ export default function InspectionDetailPage() {
               {inspection.inspection_number}
             </span>
             <Badge value={inspection.status} />
+            {inspection.notice_dispatched_at && (
+              <span className="text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                <Send size={10} /> Notice Dispatched
+              </span>
+            )}
           </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
             <span>{inspection.product?.name || "Uncategorized Commodity"}</span>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Inspected under the Legal Metrology (Packaged Commodities) Rules, 2011
+            Inspected under the Legal Metrology (Packaged Commodities) Rules, 2011 & E-Commerce Rules
           </p>
         </div>
 
-        {/* Report Downloads */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Report Downloads & Legal Notice Dispatch */}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              const careField = inspection.declarations?.find(
+                (d) =>
+                  d.field_key.toLowerCase().includes("consumer") ||
+                  d.field_key.toLowerCase().includes("care") ||
+                  d.field_label.toLowerCase().includes("care")
+              );
+              const emailMatch = careField?.normalized_value?.match(/[\w.-]+@[\w.-]+\.\w+/);
+              setRecipientEmail(emailMatch ? emailMatch[0] : "care@manufacturer.com");
+              setDispatchModalOpen(true);
+            }}
+            className="btn-secondary gap-2 text-xs font-bold"
+          >
+            <Send size={15} className="text-forest-700" /> Dispatch Notice
+          </button>
           <a
             href={reportPdfUrl(inspection.id)}
             target="_blank"
             rel="noreferrer"
-            className="btn-primary gap-2 text-xs"
+            className="btn-primary gap-2 text-xs font-bold"
           >
             <FileDown size={16} /> Download PDF
           </a>
@@ -136,7 +191,7 @@ export default function InspectionDetailPage() {
             href={reportDocxUrl(inspection.id)}
             target="_blank"
             rel="noreferrer"
-            className="btn-secondary gap-2 text-xs"
+            className="btn-secondary gap-2 text-xs font-bold"
           >
             <FileText size={16} className="text-brand-600" /> Word DOCX
           </a>
@@ -313,6 +368,106 @@ export default function InspectionDetailPage() {
                 <span className="text-[10px] text-slate-400 font-mono mt-1">Image Evidence</span>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* DISPATCH NOTICE MODAL DIALOG */}
+      {dispatchModalOpen && (
+        <div className="fixed inset-0 z-[1050] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-4 animate-scale-up">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-forest-100 text-forest-800 flex items-center justify-center">
+                  <Send size={16} />
+                </div>
+                <div>
+                  <h4 className="text-sm font-extrabold text-slate-900">
+                    Dispatch Notice to Manufacturer
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Ref: {inspection.inspection_number} · Section 39 Notice
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDispatchModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Manufacturer Consumer Care Email:
+                </label>
+                <input
+                  type="email"
+                  value={recipientEmail}
+                  onChange={(e) => setRecipientEmail(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-800 focus:border-forest-600 focus:ring-1 focus:ring-forest-500 outline-none"
+                  placeholder="care@manufacturer.com"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  SMS / Mobile Helpline (Optional):
+                </label>
+                <input
+                  type="tel"
+                  value={recipientPhone}
+                  onChange={(e) => setRecipientPhone(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-800 focus:border-forest-600 focus:ring-1 focus:ring-forest-500 outline-none"
+                  placeholder="+91-1800-200-1122"
+                />
+              </div>
+
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-600 space-y-1">
+                <span className="font-bold text-slate-800 block">Section 65B Electronic Transmission:</span>
+                <p>
+                  Official digital violation notice and tamper-evident SHA-256 sealed PDF will be dispatched to the manufacturer.
+                </p>
+              </div>
+
+              {dispatchSuccess && (
+                <div className="p-3 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-200 text-[11px] font-bold flex items-center gap-2 animate-fade-in">
+                  <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                  <span>{dispatchSuccess}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDispatchModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDispatchNotice}
+                disabled={isDispatching || !recipientEmail.trim()}
+                className="btn-forest px-4 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {isDispatching ? (
+                  <>
+                    <Loader2 size={13} className="animate-spin" />
+                    <span>Transmitting…</span>
+                  </>
+                ) : (
+                  <>
+                    <Send size={13} />
+                    <span>Transmit Notice Now</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

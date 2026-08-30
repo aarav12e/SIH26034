@@ -85,6 +85,14 @@ class Inspection(Base):
     location_note = Column(String, nullable=True)
     notes = Column(Text, nullable=True)
 
+    geo_lat = Column(Float, nullable=True)
+    geo_lng = Column(Float, nullable=True)
+    geo_address = Column(String, nullable=True)
+    source_type = Column(String, default="physical_label", nullable=True)
+    source_url = Column(String, nullable=True)
+    notice_dispatched_at = Column(DateTime, nullable=True)
+    notice_recipient = Column(String, nullable=True)
+
     rule_version_id = Column(String, ForeignKey("rule_versions.id"), nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)

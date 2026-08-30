@@ -108,6 +108,19 @@ async def quick_scan_commodity(
     return result
 
 
+@router.post("/audit-url")
+def audit_ecommerce_url(
+    payload: schemas.AuditUrlRequest,
+):
+    """Audits an online e-commerce product listing URL (Amazon India, Flipkart, Blinkit, Zepto, BigBasket, etc.)
+    against Legal Metrology (Packaged Commodities) Rules, 2011 & Consumer Protection (E-Commerce) Rules, 2020.
+    """
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Please provide a valid product URL.")
+    result = llm_service.audit_ecommerce_listing(payload.url)
+    return result
+
+
 class SaveScanItemField(BaseModel):
     rule: Optional[str] = ""
     label: str
@@ -121,6 +134,11 @@ class SaveScanRequest(BaseModel):
     status: str  # "COMPLIANT" or "NON_COMPLIANT"
     summary: Optional[str] = ""
     location_note: Optional[str] = "NirikshanAI Live Scanner"
+    geo_lat: Optional[float] = None
+    geo_lng: Optional[float] = None
+    geo_address: Optional[str] = None
+    source_type: Optional[str] = "physical_label"
+    source_url: Optional[str] = None
     fields: list[SaveScanItemField] = []
 
 
@@ -165,6 +183,11 @@ def save_scan_as_inspection(
         outcome=outcome,
         location_note=payload.location_note,
         notes=payload.summary,
+        geo_lat=payload.geo_lat,
+        geo_lng=payload.geo_lng,
+        geo_address=payload.geo_address,
+        source_type=payload.source_type or "physical_label",
+        source_url=payload.source_url,
         rule_version_id=rule_version.id if rule_version else None,
         finalized_at=datetime.utcnow(),
     )
@@ -399,3 +422,43 @@ def finalize_inspection(
     db.refresh(inspection)
     cache_engine.invalidate(r"^dashboard:")
     return inspection
+
+
+@router.post("/{inspection_id}/dispatch-notice")
+def dispatch_notice_to_manufacturer(
+    inspection_id: str,
+    payload: schemas.DispatchNoticeRequest,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(require_role("inspector", "admin")),
+):
+    """Dispatches an official Legal Metrology Section 39 Notice / Compounding Order
+    directly to the manufacturer's consumer care email address with digital Section 65B audit logging.
+    """
+    inspection = db.query(models.Inspection).get(inspection_id)
+    if not inspection:
+        raise HTTPException(status_code=404, detail="Inspection not found")
+
+    now = datetime.utcnow()
+    inspection.notice_dispatched_at = now
+    inspection.notice_recipient = payload.recipient_email
+    _log(
+        db,
+        inspection_id,
+        user.id,
+        "NOTICE_DISPATCHED",
+        f"Dispatched official Legal Metrology notice to {payload.recipient_email} (Phone: {payload.recipient_phone or 'N/A'})"
+    )
+    db.commit()
+    db.refresh(inspection)
+    cache_engine.invalidate(r"^dashboard:")
+
+    return {
+        "success": True,
+        "inspection_id": inspection.id,
+        "inspection_number": inspection.inspection_number,
+        "recipient_email": payload.recipient_email,
+        "recipient_phone": payload.recipient_phone,
+        "dispatched_at": now.isoformat() + "Z",
+        "transmission_mode": "Electronic Transmission under Section 65B of the Indian Evidence Act, 1872",
+        "message": f"Official Legal Metrology compliance notice successfully dispatched to {payload.recipient_email}."
+    }

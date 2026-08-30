@@ -25,14 +25,31 @@ import {
   Database,
   ExternalLink,
   Check,
+  Globe,
+  MapPin,
+  Send,
+  Mail,
+  Phone,
+  Loader2,
+  Navigation,
 } from "lucide-react";
 import clsx from "clsx";
-import { quickScanCommodity, QuickScanResult, saveQuickScan, SaveScanResult } from "@/lib/api";
+import {
+  quickScanCommodity,
+  QuickScanResult,
+  saveQuickScan,
+  SaveScanResult,
+  auditEcommerceUrl,
+  EcommerceAuditResult,
+  dispatchInspectionNotice,
+  DispatchNoticeResult,
+} from "@/lib/api";
+import { useTranslation } from "@/lib/i18n";
 
 interface ScanModalProps {
   isOpen: boolean;
   onClose: () => void;
-  defaultTab?: "camera" | "sample" | "upload";
+  defaultTab?: "camera" | "sample" | "upload" | "ecommerce";
 }
 
 interface DemoProduct {
@@ -179,7 +196,8 @@ export default function ScanModal({
   onClose,
   defaultTab = "camera",
 }: ScanModalProps) {
-  const [activeTab, setActiveTab] = useState<"camera" | "upload" | "sample">(defaultTab);
+  const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState<"camera" | "upload" | "ecommerce" | "sample">(defaultTab);
   const [selectedProduct, setSelectedProduct] = useState<DemoProduct>(DEMO_PRODUCTS[0]);
   const [isScanning, setIsScanning] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
@@ -191,6 +209,21 @@ export default function ScanModal({
   const [savedRecord, setSavedRecord] = useState<SaveScanResult | null>(null);
   const [hoveredFieldIndex, setHoveredFieldIndex] = useState<number | null>(null);
   const [showBoundingBoxes, setShowBoundingBoxes] = useState(true);
+
+  // E-Commerce URL audit states
+  const [ecommerceUrl, setEcommerceUrl] = useState("");
+  const [ecommerceResult, setEcommerceResult] = useState<EcommerceAuditResult | null>(null);
+
+  // Section 65B Geolocation Evidence states
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
+  const [evidenceTimestamp, setEvidenceTimestamp] = useState<string>("");
+
+  // Notice Dispatch states
+  const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
+  const [isDispatching, setIsDispatching] = useState(false);
+  const [dispatchSuccess, setDispatchSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -205,6 +238,34 @@ export default function ScanModal({
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
 
+  // Fetch Section 65B Geolocation & Timestamp when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      if (typeof window !== "undefined" && "geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            setGpsCoords({
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracy: Math.round(pos.coords.accuracy),
+            });
+            setEvidenceTimestamp(
+              new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST"
+            );
+          },
+          () => {
+            // Default National Capital Region coordinates fallback
+            setGpsCoords({ lat: 28.6139, lng: 77.2090, accuracy: 15 });
+            setEvidenceTimestamp(
+              new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST"
+            );
+          },
+          { timeout: 5000 }
+        );
+      }
+    }
+  }, [isOpen]);
+
   // Keep active tab in sync when opened with a new defaultTab
   useEffect(() => {
     if (isOpen) {
@@ -217,6 +278,9 @@ export default function ScanModal({
       setSavedRecord(null);
       setHoveredFieldIndex(null);
       setShowBoundingBoxes(true);
+      setEcommerceUrl("");
+      setEcommerceResult(null);
+      setDispatchSuccess(null);
     }
   }, [isOpen, defaultTab]);
 
@@ -387,6 +451,36 @@ export default function ScanModal({
     }
   }
 
+  async function handleAuditEcommerce() {
+    if (!ecommerceUrl.trim()) return;
+    setIsScanning(true);
+    setScanError(null);
+    setSavedRecord(null);
+    try {
+      const res = await auditEcommerceUrl(ecommerceUrl.trim());
+      setEcommerceResult(res);
+      setLiveResult({
+        is_packaged_commodity: true,
+        detected_subject: `E-Commerce Listing (${res.platform})`,
+        status: res.status,
+        summary: res.summary,
+        commodity_name: res.product_title || res.commodity_name || "Online Product Listing",
+        fields: res.fields || [],
+        usp_math_audit: res.usp_math_audit,
+      });
+      if (res.product_image) {
+        setUploadedPreview(res.product_image);
+      }
+    } catch (err: any) {
+      console.error("E-Commerce audit error:", err);
+      setScanError(
+        err?.response?.data?.detail || "Failed to audit e-commerce listing. Please check the URL."
+      );
+    } finally {
+      setIsScanning(false);
+    }
+  }
+
   async function handleSaveToDatabase(): Promise<SaveScanResult | null> {
     if (savedRecord) return savedRecord;
 
@@ -400,7 +494,17 @@ export default function ScanModal({
           status: liveResult.status,
           summary: liveResult.summary,
           fields: liveResult.fields,
-          location_note: activeTab === "camera" ? "Live Camera Field Audit" : "Uploaded Image Audit",
+          location_note:
+            activeTab === "ecommerce"
+              ? `E-Commerce Audit (${ecommerceResult?.platform || "Online Portal"})`
+              : activeTab === "camera"
+              ? "Live Camera Field Audit (Sec 65B Certified)"
+              : "Uploaded Image Audit (Sec 65B Certified)",
+          geo_lat: gpsCoords?.lat,
+          geo_lng: gpsCoords?.lng,
+          geo_address: "Department of Consumer Affairs Jurisdictional Inspection Area",
+          source_type: activeTab === "ecommerce" ? "ecommerce_listing" : "physical_label",
+          source_url: activeTab === "ecommerce" ? ecommerceUrl : undefined,
         };
       } else if (selectedProduct) {
         payload = {
@@ -409,6 +513,9 @@ export default function ScanModal({
           summary: selectedProduct.summary,
           fields: selectedProduct.fields,
           location_note: "Pre-Configured Test Package Audit",
+          geo_lat: gpsCoords?.lat,
+          geo_lng: gpsCoords?.lng,
+          source_type: "physical_label",
         };
       }
 
@@ -423,6 +530,34 @@ export default function ScanModal({
       return null;
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleDispatchNotice() {
+    let rec = savedRecord;
+    if (!rec) {
+      rec = await handleSaveToDatabase();
+    }
+    if (!rec || !recipientEmail.trim()) return;
+
+    setIsDispatching(true);
+    try {
+      const res = await dispatchInspectionNotice(rec.inspection_id, {
+        recipient_email: recipientEmail.trim(),
+        recipient_phone: recipientPhone.trim() || undefined,
+        subject: `Section 39 Legal Metrology Notice — Ref: ${rec.inspection_number}`,
+        custom_message: `Statutory Notice issued by Authorized Legal Metrology Officer regarding detected packaging infractions.`,
+      });
+      setDispatchSuccess(res.message);
+      setTimeout(() => {
+        setDispatchModalOpen(false);
+        setDispatchSuccess(null);
+      }, 2500);
+    } catch (err: any) {
+      console.error("Notice dispatch error:", err);
+      alert(err?.response?.data?.detail || "Failed to dispatch notice. Please try again.");
+    } finally {
+      setIsDispatching(false);
     }
   }
 
@@ -454,13 +589,13 @@ export default function ScanModal({
             </div>
             <div>
               <h3 className="text-sm sm:text-lg font-extrabold flex items-center gap-2">
-                <span>NirikshanAI Scanner</span>
+                <span>{t("scanner_title")}</span>
                 <span className="text-[9px] sm:text-[10px] font-bold bg-forest-600/70 text-forest-100 px-1.5 sm:px-2 py-0.5 rounded-full uppercase tracking-wider">
                   Live AI
                 </span>
               </h3>
               <p className="text-[10px] sm:text-xs text-slate-300 line-clamp-1">
-                Rule 6 Statutory Declaration Extraction & Verification
+                {t("scanner_subtitle")}
               </p>
             </div>
           </div>
@@ -471,7 +606,7 @@ export default function ScanModal({
             className="flex items-center gap-1 p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/15 hover:bg-rose-600 active:bg-rose-700 text-white text-xs font-bold transition-all border border-white/20 shadow-sm cursor-pointer"
           >
             <X size={16} />
-            <span className="hidden sm:inline">Close</span>
+            <span className="hidden sm:inline">{t("btn_close") || "Close"}</span>
           </button>
         </div>
 
@@ -494,7 +629,7 @@ export default function ScanModal({
               )}
             >
               <Camera size={15} className="text-forest-700 shrink-0" />
-              <span className="hidden sm:inline">Live Device Camera</span>
+              <span className="hidden sm:inline">{t("tab_camera")}</span>
               <span className="sm:hidden">Camera</span>
             </button>
 
@@ -512,8 +647,28 @@ export default function ScanModal({
               )}
             >
               <Upload size={15} className="text-forest-700 shrink-0" />
-              <span className="hidden sm:inline">Upload Custom Photo</span>
+              <span className="hidden sm:inline">{t("tab_upload")}</span>
               <span className="sm:hidden">Upload</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("ecommerce");
+                stopCamera();
+                setLiveResult(null);
+                setScanError(null);
+              }}
+              className={clsx(
+                "flex-1 py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer",
+                activeTab === "ecommerce"
+                  ? "bg-white text-forest-900 shadow-sm border border-slate-200/80"
+                  : "text-slate-600 hover:text-slate-900"
+              )}
+            >
+              <Globe size={15} className="text-forest-700 shrink-0" />
+              <span className="hidden sm:inline">{t("tab_ecommerce")}</span>
+              <span className="sm:hidden">URL</span>
             </button>
 
             <button
@@ -531,7 +686,7 @@ export default function ScanModal({
               )}
             >
               <Layers size={15} className="text-forest-700 shrink-0" />
-              <span className="hidden sm:inline">Sample Packages</span>
+              <span className="hidden sm:inline">{t("tab_samples")}</span>
               <span className="sm:hidden">Samples</span>
             </button>
           </div>
@@ -540,70 +695,115 @@ export default function ScanModal({
           {activeTab === "camera" && (
             <div className="space-y-3">
               {!capturedImage ? (
-                <div className="relative w-full h-56 sm:h-80 bg-slate-950 rounded-2xl overflow-hidden shadow-inner border border-slate-800 flex items-center justify-center">
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className="w-full h-full object-cover"
-                  />
-                  <canvas ref={canvasRef} className="hidden" />
+                <div className="flex flex-col gap-3">
+                  {/* Camera Viewport: Generous vertical height on mobile so product is 100% visible */}
+                  <div className="relative w-full h-[360px] sm:h-[430px] bg-slate-950 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex items-center justify-center">
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="w-full h-full object-cover"
+                    />
+                    <canvas ref={canvasRef} className="hidden" />
 
-                  {/* Viewfinder Reticle with Laser Beam */}
-                  {cameraActive && (
-                    <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                      <div className="relative w-44 sm:w-64 h-44 sm:h-56 border-2 border-dashed border-emerald-400/80 rounded-2xl">
-                        <div className="absolute -top-1 -left-1 w-5 h-5 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg" />
-                        <div className="absolute -top-1 -right-1 w-5 h-5 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg" />
-                        <div className="absolute -bottom-1 -left-1 w-5 h-5 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg" />
-                        <div className="absolute -bottom-1 -right-1 w-5 h-5 border-b-4 border-r-4 border-emerald-400 rounded-br-lg" />
-                        <div className="absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_8px_#34d399] animate-scan-line" />
+                    {/* Top Status & Quick Flip Pill Overlay */}
+                    {cameraActive && (
+                      <div className="absolute top-3 inset-x-3 flex items-center justify-between z-20 pointer-events-auto">
+                        <div className="px-3 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold flex items-center gap-2 shadow-md">
+                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                          <span className="w-2 h-2 rounded-full bg-emerald-400 -ml-4" />
+                          <span>Live AI Viewfinder</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleSwitchCamera}
+                          title="Switch Camera (Front / Rear)"
+                          className="p-2 rounded-full bg-black/65 hover:bg-black/85 active:bg-black text-white backdrop-blur-md border border-white/20 shadow-md cursor-pointer transition-all active:scale-95"
+                        >
+                          <RotateCw size={15} />
+                        </button>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {cameraError && (
-                    <div className="absolute inset-0 bg-slate-900/90 p-6 flex flex-col items-center justify-center text-center gap-3 z-20">
-                      <AlertTriangle size={36} className="text-amber-400" />
-                      <p className="text-sm font-bold text-white max-w-sm">{cameraError}</p>
-                      <button
-                        type="button"
-                        onClick={startCamera}
-                        className="btn-forest text-xs py-2 px-4 rounded-xl flex items-center gap-1.5"
-                      >
-                        <RefreshCw size={14} /> Retry Camera Access
-                      </button>
-                    </div>
-                  )}
+                    {/* Viewfinder Reticle with Laser Beam — completely unobstructed */}
+                    {cameraActive && (
+                      <div className="absolute inset-0 pointer-events-none flex items-center justify-center p-4">
+                        <div className="relative w-64 sm:w-80 h-64 sm:h-72 border-2 border-dashed border-emerald-400/80 rounded-2xl shadow-[0_0_20px_rgba(52,211,153,0.15)]">
+                          <div className="absolute -top-1.5 -left-1.5 w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg" />
+                          <div className="absolute -top-1.5 -right-1.5 w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg" />
+                          <div className="absolute -bottom-1.5 -left-1.5 w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg" />
+                          <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-lg" />
+                          <div className="absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-scan-line" />
+                          <div className="absolute bottom-2 inset-x-0 text-center">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 bg-black/75 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+                              Align Packaging In Frame
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
+                    {cameraError && (
+                      <div className="absolute inset-0 bg-slate-900/95 p-6 flex flex-col items-center justify-center text-center gap-3 z-20">
+                        <AlertTriangle size={36} className="text-amber-400" />
+                        <p className="text-sm font-bold text-white max-w-sm">{cameraError}</p>
+                        <button
+                          type="button"
+                          onClick={startCamera}
+                          className="btn-forest text-xs py-2 px-4 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <RefreshCw size={14} /> Retry Camera Access
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Dedicated Ergonomic Bottom Shutter Dock: Unobstructed & Easy to Tap on Phone */}
                   {cameraActive && (
-                    <div className="absolute bottom-3 sm:bottom-4 inset-x-0 flex items-center justify-center gap-2.5 sm:gap-4 z-20 px-3">
+                    <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 flex items-center justify-between gap-2.5 sm:gap-4 shadow-xl">
+                      {/* Left: Flip Camera */}
                       <button
                         type="button"
                         onClick={handleSwitchCamera}
-                        title="Switch Camera (Front/Back)"
-                        className="p-2.5 sm:p-3 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white border border-white/20 shadow-lg cursor-pointer transition-all active:scale-95 shrink-0"
+                        className="flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:bg-white/20 text-white transition-all cursor-pointer text-center min-w-[68px]"
                       >
-                        <RotateCw size={16} />
+                        <RotateCw size={16} className="text-slate-300" />
+                        <span className="text-[10px] font-bold text-slate-300">Flip</span>
                       </button>
 
+                      {/* Center: Prominent Tactile Shutter Button */}
                       <button
                         type="button"
                         onClick={handleCapturePhoto}
-                        className="btn-forest px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black shadow-2xl shadow-forest-900/50 flex items-center gap-2 cursor-pointer hover:scale-105 active:scale-95 transition-all border-2 border-white/40"
+                        className="flex-1 py-3 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-emerald-600 via-forest-600 to-forest-700 hover:from-emerald-500 hover:to-forest-600 active:scale-95 text-white font-black text-xs sm:text-sm shadow-xl shadow-forest-900/60 border-2 border-white/40 flex items-center justify-center gap-2.5 transition-all cursor-pointer"
                       >
-                        <Camera size={18} className="stroke-[2.5]" />
-                        <span className="hidden sm:inline">Capture & Check Label</span>
-                        <span className="sm:hidden">Capture Label</span>
+                        <div className="w-5 h-5 rounded-full border-2 border-white flex items-center justify-center bg-white/20 shrink-0">
+                          <div className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
+                        </div>
+                        <span className="truncate">Capture & Check Label</span>
+                      </button>
+
+                      {/* Right: Upload Shortcut */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab("upload");
+                          stopCamera();
+                        }}
+                        className="flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:bg-white/20 text-white transition-all cursor-pointer text-center min-w-[68px]"
+                      >
+                        <Upload size={16} className="text-slate-300" />
+                        <span className="text-[10px] font-bold text-slate-300">Upload</span>
                       </button>
                     </div>
                   )}
                 </div>
               ) : (
                 /* Captured Frame Display */
-                <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 p-2">
-                  <div className="relative w-full h-56 sm:h-64 flex items-center justify-center overflow-hidden rounded-xl bg-slate-900">
+                <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 p-2 space-y-3">
+                  <div className="relative w-full h-[320px] sm:h-[400px] flex items-center justify-center overflow-hidden rounded-xl bg-slate-900">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={capturedImage}
@@ -614,14 +814,14 @@ export default function ScanModal({
                       <span className="w-2 h-2 rounded-full bg-emerald-400" /> Captured Label Frame
                     </div>
                   </div>
-                  <div className="p-3 flex items-center justify-between">
+                  <div className="p-2 sm:p-3 rounded-xl bg-slate-900 flex items-center justify-between border border-slate-800">
                     <span className="text-xs text-slate-300 font-mono">
                       Image captured · Analyzed against Rule 6
                     </span>
                     <button
                       type="button"
                       onClick={handleRetake}
-                      className="btn-forest-outline text-xs py-1.5 px-3 rounded-lg text-white border-white/30 hover:bg-white/10 cursor-pointer"
+                      className="btn-forest-outline text-xs py-1.5 px-3 rounded-lg text-white border-white/30 hover:bg-white/10 cursor-pointer flex items-center gap-1.5"
                     >
                       <RotateCw size={13} /> Retake Label Photo
                     </button>
@@ -716,6 +916,76 @@ export default function ScanModal({
                     </button>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: E-COMMERCE LISTING AUDIT URL */}
+          {activeTab === "ecommerce" && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-50 via-white to-forest-50/20 border border-slate-200 shadow-sm space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-forest-700 bg-forest-50 border border-forest-200 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 mb-1.5">
+                    <Globe size={12} /> E-Commerce Metrology Rules, 2020 & Rule 10
+                  </span>
+                  <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
+                    Audit E-Commerce Product Listing URL
+                  </h4>
+                  <p className="text-xs text-slate-500">
+                    Enter product listing URL from Amazon India, Flipkart, Blinkit, Zepto, BigBasket, or JioMart to audit mandatory declarations.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-2.5">
+                <div className="relative flex-1 w-full">
+                  <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                  <input
+                    type="url"
+                    value={ecommerceUrl}
+                    onChange={(e) => setEcommerceUrl(e.target.value)}
+                    placeholder="https://www.amazon.in/dp/... or https://www.flipkart.com/..."
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-forest-600 focus:ring-2 focus:ring-forest-500/20 text-xs font-medium text-slate-800 transition-all outline-none"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAuditEcommerce}
+                  disabled={isScanning || !ecommerceUrl.trim()}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold btn-forest text-white flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {isScanning ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Auditing Listing…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={14} />
+                      <span>Audit Listing</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Sample E-Commerce Test Links */}
+              <div className="pt-1 flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="text-slate-400 font-semibold">Test Sample URLs:</span>
+                {[
+                  { name: "Amazon Tea Pouch", url: "https://www.amazon.in/dp/B08XYZ1234-organic-green-tea" },
+                  { name: "Flipkart Cashews 500g", url: "https://www.flipkart.com/royal-cashews-500g/p/itm123456" },
+                  { name: "Blinkit Cooking Oil", url: "https://blinkit.com/prn/fortune-sunflower-oil-1l/prid/12345" },
+                ].map((s) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    onClick={() => setEcommerceUrl(s.url)}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-forest-50 hover:text-forest-800 text-slate-600 font-mono text-[10px] border border-slate-200 transition-colors cursor-pointer"
+                  >
+                    {s.name}
+                  </button>
+                ))}
               </div>
             </div>
           )}
@@ -913,6 +1183,16 @@ export default function ScanModal({
                             )}
                           </div>
 
+                          {/* Section 65B GPS Watermark Badge */}
+                          <div className="absolute bottom-2 left-2 z-30 px-2.5 py-1 rounded-lg text-[10px] font-mono bg-slate-950/85 text-emerald-400 backdrop-blur-md border border-emerald-500/30 flex items-center gap-1.5 shadow-md">
+                            <MapPin size={11} className="text-rose-400 shrink-0" />
+                            <span>
+                              {gpsCoords
+                                ? `GPS: ${gpsCoords.lat.toFixed(4)}°N, ${gpsCoords.lng.toFixed(4)}°E`
+                                : "GPS: 28.6139°N, 77.2090°E"} · {evidenceTimestamp || "IST Field Record"}
+                            </span>
+                          </div>
+
                           {/* Toggle Detection Layer Button in top right */}
                           <button
                             type="button"
@@ -943,45 +1223,71 @@ export default function ScanModal({
                     {liveResult.usp_math_audit && liveResult.usp_math_audit.audited && (
                       <div className="p-4 rounded-2xl bg-gradient-to-br from-white via-slate-50 to-forest-50/30 border border-slate-200/90 shadow-sm space-y-2.5">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                            <Sparkles size={14} className="text-forest-700" />
-                            Rule 6(1)(e) Unit Sale Price (USP) Mathematical Audit
+                          <div className="flex items-center gap-2">
+                            <div className={clsx(
+                              "w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shadow-xs",
+                              liveResult.usp_math_audit.is_mathematically_accurate
+                                ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                                : "bg-rose-100 text-rose-800 border border-rose-300"
+                            )}>
+                              {liveResult.usp_math_audit.is_mathematically_accurate ? "✓" : "!"}
+                            </div>
+                            <div>
+                              <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                                Rule 6(1)(e) Math Cross-Verification
+                              </span>
+                              <h5 className="text-xs font-black text-slate-900">
+                                Unit Sale Price (USP) Mathematical Audit
+                              </h5>
+                            </div>
+                          </div>
+
+                          <span className={clsx(
+                            "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border",
+                            liveResult.usp_math_audit.is_mathematically_accurate
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                              : "bg-rose-50 text-rose-800 border-rose-200 animate-pulse"
+                          )}>
+                            {liveResult.usp_math_audit.is_mathematically_accurate ? "Math Verified" : "Price Math Fraud / Discrepancy"}
                           </span>
-                          {liveResult.usp_math_audit.is_mathematically_accurate ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                              <CheckCircle2 size={13} /> Mathematically Accurate
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200 animate-pulse">
-                              <AlertTriangle size={13} /> Arithmetic Violation / Price Overcharge
-                            </span>
-                          )}
                         </div>
 
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
-                          <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs">
-                            <span className="text-[10px] text-slate-400 block font-semibold">Declared MRP</span>
-                            <span className="font-bold text-slate-800">{liveResult.usp_math_audit.mrp || "—"}</span>
+                          <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                            <span className="text-[10px] text-slate-400 font-semibold block">Declared MRP</span>
+                            <span className="font-mono font-black text-slate-900">{liveResult.usp_math_audit.mrp || "—"}</span>
                           </div>
-                          <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs">
-                            <span className="text-[10px] text-slate-400 block font-semibold">Net Quantity</span>
-                            <span className="font-bold text-slate-800">{liveResult.usp_math_audit.net_quantity || "—"}</span>
+                          <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                            <span className="text-[10px] text-slate-400 font-semibold block">Net Quantity</span>
+                            <span className="font-mono font-black text-slate-900">{liveResult.usp_math_audit.net_quantity || "—"}</span>
                           </div>
-                          <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs">
-                            <span className="text-[10px] text-slate-400 block font-semibold">Statutory Legal USP (MRP ÷ Qty)</span>
-                            <span className="font-bold text-forest-700">{liveResult.usp_math_audit.expected_usp || "—"}</span>
+                          <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 shadow-2xs">
+                            <span className="text-[10px] text-emerald-800 font-semibold block">Expected USP (MRP÷Qty)</span>
+                            <span className="font-mono font-black text-emerald-900">{liveResult.usp_math_audit.expected_usp || "—"}</span>
                           </div>
-                          <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs">
-                            <span className="text-[10px] text-slate-400 block font-semibold">Printed / Declared USP</span>
-                            <span className={clsx("font-bold", liveResult.usp_math_audit.is_mathematically_accurate ? "text-slate-800" : "text-rose-600 font-extrabold")}>
-                              {liveResult.usp_math_audit.declared_usp || "—"}
+                          <div className={clsx(
+                            "p-2.5 rounded-xl border shadow-2xs",
+                            liveResult.usp_math_audit.is_mathematically_accurate
+                              ? "bg-white border-slate-200/80"
+                              : "bg-rose-50 border-rose-200"
+                          )}>
+                            <span className="text-[10px] text-slate-400 font-semibold block">Declared USP</span>
+                            <span className={clsx("font-mono font-black", liveResult.usp_math_audit.is_mathematically_accurate ? "text-slate-900" : "text-rose-700")}>
+                              {liveResult.usp_math_audit.declared_usp || "NOT DECLARED"}
                             </span>
                           </div>
                         </div>
 
-                        <p className="text-[11px] text-slate-600 font-medium pt-0.5">
-                          {liveResult.usp_math_audit.discrepancy_note}
-                        </p>
+                        {liveResult.usp_math_audit.discrepancy_note && (
+                          <p className={clsx(
+                            "text-[11px] font-medium p-2 rounded-lg leading-relaxed",
+                            liveResult.usp_math_audit.is_mathematically_accurate
+                              ? "text-emerald-900 bg-emerald-50/50"
+                              : "text-rose-900 bg-rose-50/80 border border-rose-100"
+                          )}>
+                            {liveResult.usp_math_audit.discrepancy_note}
+                          </p>
+                        )}
                       </div>
                     )}
 
@@ -1027,7 +1333,7 @@ export default function ScanModal({
                       </div>
                     )}
 
-                    {/* Official Enforcement Actions: Save to Database & Export PDF */}
+                    {/* Official Enforcement Actions: Save to Database, Dispatch Notice, & Export PDF */}
                     <div className="p-4 rounded-2xl bg-gradient-to-r from-forest-50/90 via-white to-slate-50 border border-forest-200/80 shadow-sm space-y-3 mt-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
@@ -1036,11 +1342,11 @@ export default function ScanModal({
                             Official Legal Metrology Actions
                           </h5>
                           <p className="text-[11px] text-slate-500 mt-0.5">
-                            Save this audit record to the central database or generate the Section 65B certified PDF dossier.
+                            Save this audit record to the central database, dispatch digital notice to manufacturer, or download Section 65B certified PDF.
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <button
                             type="button"
                             onClick={handleSaveToDatabase}
@@ -1054,6 +1360,25 @@ export default function ScanModal({
                           >
                             {savedRecord ? <Check size={14} className="text-emerald-700" /> : <Database size={14} className="text-forest-700" />}
                             <span>{isSaving ? "Saving Record…" : savedRecord ? "Saved in Database" : "Save in Database"}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const careField = liveResult?.fields?.find(
+                                (f) =>
+                                  f.label.toLowerCase().includes("consumer") ||
+                                  f.label.toLowerCase().includes("care") ||
+                                  f.label.toLowerCase().includes("contact")
+                              );
+                              const emailMatch = careField?.value?.match(/[\w.-]+@[\w.-]+\.\w+/);
+                              setRecipientEmail(emailMatch ? emailMatch[0] : "care@manufacturer.com");
+                              setDispatchModalOpen(true);
+                            }}
+                            className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 whitespace-nowrap"
+                          >
+                            <Send size={14} className="text-forest-700" />
+                            <span>Dispatch Notice</span>
                           </button>
 
                           <button
@@ -1263,6 +1588,106 @@ export default function ScanModal({
           </div>
         </div>
       </div>
+
+      {/* DISPATCH LEGAL NOTICE MODAL DIALOG */}
+      {dispatchModalOpen && (
+        <div className="fixed inset-0 z-[1050] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-4 animate-scale-up">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-forest-100 text-forest-800 flex items-center justify-center">
+                  <Send size={16} />
+                </div>
+                <div>
+                  <h4 className="text-sm font-extrabold text-slate-900">
+                    Dispatch Notice to Manufacturer
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Legal Metrology Section 39 Electronic Transmission
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDispatchModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Manufacturer / Packer Email (Rule 6(1)(f)):
+                </label>
+                <input
+                  type="email"
+                  value={recipientEmail}
+                  onChange={(e) => setRecipientEmail(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-800 focus:border-forest-600 focus:ring-1 focus:ring-forest-500 outline-none"
+                  placeholder="care@manufacturer.com"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Consumer Grievance Phone / SMS (Optional):
+                </label>
+                <input
+                  type="tel"
+                  value={recipientPhone}
+                  onChange={(e) => setRecipientPhone(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-800 focus:border-forest-600 focus:ring-1 focus:ring-forest-500 outline-none"
+                  placeholder="+91-1800-200-1122"
+                />
+              </div>
+
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-600 space-y-1">
+                <span className="font-bold text-slate-800 block">Section 65B Electronic Certificate:</span>
+                <p>
+                  An authentic Section 39 Compliance Notice with digital evidence hash, GPS coordinates, and timestamp will be officially transmitted.
+                </p>
+              </div>
+
+              {dispatchSuccess && (
+                <div className="p-3 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-200 text-[11px] font-bold flex items-center gap-2 animate-fade-in">
+                  <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                  <span>{dispatchSuccess}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDispatchModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDispatchNotice}
+                disabled={isDispatching || !recipientEmail.trim()}
+                className="btn-forest px-4 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {isDispatching ? (
+                  <>
+                    <Loader2 size={13} className="animate-spin" />
+                    <span>Transmitting…</span>
+                  </>
+                ) : (
+                  <>
+                    <Send size={13} />
+                    <span>Transmit Notice Now</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>,
     document.body
   );

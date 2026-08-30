@@ -1,13 +1,22 @@
 import axios from "axios";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:8000";
+export function getApiBaseUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL;
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    // If running on phone/tablet over local Wi-Fi (e.g. 192.168.x.x), route to that host on port 8000
+    if (host !== "localhost" && host !== "127.0.0.1" && (!envUrl || envUrl.includes("localhost") || envUrl.includes("127.0.0.1"))) {
+      return `${window.location.protocol}//${host}:8000`;
+    }
+  }
+  return envUrl || "http://localhost:8000";
+}
+
+export const API_BASE_URL = getApiBaseUrl();
 
 export const api = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 25000, // 25s timeout to gracefully absorb Render cold starts
+  baseURL: getApiBaseUrl(),
+  timeout: 30000, // 30s timeout
 });
 
 api.interceptors.request.use((config) => {
@@ -86,6 +95,13 @@ export interface InspectionOut {
   outcome?: string | null;
   location_note?: string | null;
   notes?: string | null;
+  geo_lat?: number | null;
+  geo_lng?: number | null;
+  geo_address?: string | null;
+  source_type?: string | null;
+  source_url?: string | null;
+  notice_dispatched_at?: string | null;
+  notice_recipient?: string | null;
   created_at: string;
   updated_at: string;
   finalized_at?: string | null;
@@ -213,11 +229,35 @@ export async function quickScanCommodity(fileOrBlob: File | Blob, filename = "ca
   return data;
 }
 
+export interface EcommerceAuditResult {
+  is_ecommerce_listing: boolean;
+  platform: string;
+  url: string;
+  product_title?: string;
+  product_image?: string;
+  status: "COMPLIANT" | "NON_COMPLIANT";
+  summary: string;
+  commodity_name?: string;
+  fields: QuickScanField[];
+  usp_math_audit?: UspMathAudit;
+  e_commerce_violations?: string[];
+}
+
+export async function auditEcommerceUrl(url: string): Promise<EcommerceAuditResult> {
+  const { data } = await api.post<EcommerceAuditResult>("/inspections/audit-url", { url });
+  return data;
+}
+
 export interface SaveScanPayload {
   commodity_name?: string;
   status: string;
   summary?: string;
   location_note?: string;
+  geo_lat?: number;
+  geo_lng?: number;
+  geo_address?: string;
+  source_type?: string;
+  source_url?: string;
   fields?: Array<{
     rule?: string;
     label: string;
@@ -240,5 +280,33 @@ export interface SaveScanResult {
 
 export async function saveQuickScan(payload: SaveScanPayload): Promise<SaveScanResult> {
   const { data } = await api.post<SaveScanResult>("/inspections/save-scan", payload);
+  return data;
+}
+
+export interface DispatchNoticePayload {
+  recipient_email: string;
+  recipient_phone?: string;
+  subject?: string;
+  custom_message?: string;
+}
+
+export interface DispatchNoticeResult {
+  success: boolean;
+  inspection_id: string;
+  inspection_number: string;
+  recipient_email: string;
+  dispatched_at: string;
+  transmission_mode: string;
+  message: string;
+}
+
+export async function dispatchInspectionNotice(
+  inspectionId: string,
+  payload: DispatchNoticePayload
+): Promise<DispatchNoticeResult> {
+  const { data } = await api.post<DispatchNoticeResult>(
+    `/inspections/${inspectionId}/dispatch-notice`,
+    payload
+  );
   return data;
 }
