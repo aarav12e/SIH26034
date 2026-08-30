@@ -98,7 +98,7 @@ export default function LandingPage() {
 
               {/* Main Heading */}
               <div className="space-y-1">
-                <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-black tracking-tight text-slate-900 leading-[1.15]">
+                <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-black tracking-tight text-slate-900 leading-[1.15]">
                   Smart Compliance
                   <span className="block text-forest-850 mt-1 font-black">
                     for Packaged Commodities
@@ -107,19 +107,19 @@ export default function LandingPage() {
               </div>
 
               {/* Subheading */}
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl font-normal">
+              <p className="text-sm sm:text-base lg:text-lg text-slate-600 leading-relaxed max-w-xl font-normal">
                 AI-powered software system to check compliance of packaged commodities
                 under <span className="font-semibold text-slate-800">Legal Metrology (Packaged Commodities) Rules, 2011</span> by
                 scanning products, images and labels.
               </p>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 pt-1">
                 {/* Primary Scan Button - Directly Opens Live Camera */}
                 <button
                   type="button"
                   onClick={() => openScan("camera")}
-                  className="btn-forest px-6 py-3.5 text-base rounded-xl flex items-center gap-2.5 shadow-lg shadow-forest-900/20 hover:shadow-xl hover:shadow-forest-900/30 transition-all font-bold cursor-pointer"
+                  className="btn-forest w-full sm:w-auto px-6 py-3.5 text-sm sm:text-base rounded-xl flex items-center justify-center gap-2.5 shadow-lg shadow-forest-900/20 hover:shadow-xl hover:shadow-forest-900/30 transition-all font-bold cursor-pointer"
                 >
                   <Camera size={20} className="stroke-[2.2]" />
                   <span>Scan Product</span>
@@ -129,7 +129,7 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() => openScan("upload")}
-                  className="btn-forest-outline px-6 py-3.5 text-base rounded-xl flex items-center gap-2.5 hover:bg-forest-50 transition-all font-bold cursor-pointer"
+                  className="btn-forest-outline w-full sm:w-auto px-6 py-3.5 text-sm sm:text-base rounded-xl flex items-center justify-center gap-2.5 hover:bg-forest-50 transition-all font-bold cursor-pointer"
                 >
                   <Upload size={20} className="stroke-[2.2]" />
                   <span>Upload Image</span>
@@ -183,7 +183,7 @@ export default function LandingPage() {
             {/* RIGHT COLUMN: Visual Composition Matching Concept */}
             <div className="lg:col-span-6 relative flex items-center justify-center lg:justify-end">
               {/* Green Curved Graphic Canvas in background */}
-              <div className="relative w-full max-w-lg lg:max-w-none h-[480px] sm:h-[530px] rounded-3xl overflow-hidden shadow-2xl border border-slate-200/90 bg-slate-100 flex items-center justify-center">
+              <div className="relative w-full max-w-lg lg:max-w-none h-[440px] sm:h-[530px] rounded-3xl overflow-hidden shadow-2xl border border-slate-200/90 bg-slate-100 flex items-center justify-center">
                 {/* Supermarket Shelves Backdrop */}
                 <div className="absolute inset-0 z-0">
                   <Image
@@ -202,7 +202,7 @@ export default function LandingPage() {
                 <div className="absolute -bottom-16 -right-16 w-80 h-80 rounded-full border-[32px] border-forest-600/40 pointer-events-none" />
 
                 {/* PACKAGED PRODUCT: Snack Foil Bag on Left */}
-                <div className="absolute left-4 sm:left-10 bottom-6 sm:bottom-10 w-48 sm:w-56 h-[390px] sm:h-[430px] z-10 transition-transform duration-500 hover:scale-[1.02]">
+                <div className="absolute left-2 sm:left-10 bottom-3 sm:bottom-10 w-40 sm:w-56 h-[350px] sm:h-[430px] z-10 transition-transform duration-500 hover:scale-[1.02]">
                   {/* Realistic Snack Foil Pouch */}
                   <div className="relative w-full h-full rounded-2xl bg-gradient-to-b from-blue-700 via-blue-800 to-blue-900 shadow-2xl border border-blue-500/40 p-3.5 flex flex-col justify-between overflow-hidden text-white">
                     {/* Foil Gloss Effect */}
@@ -278,7 +278,7 @@ export default function LandingPage() {
                 </div>
 
                 {/* SMARTPHONE MOCKUP: Scanning Overlay on Right */}
-                <div className="absolute right-3 sm:right-8 bottom-3 sm:bottom-6 w-52 sm:w-60 h-[430px] sm:h-[470px] z-20 transition-transform duration-500 hover:-translate-y-1">
+                <div className="absolute right-2 sm:right-8 bottom-2 sm:bottom-6 w-44 sm:w-60 h-[380px] sm:h-[470px] z-20 transition-transform duration-500 hover:-translate-y-1">
                   {/* Phone Bezel */}
                   <div className="relative w-full h-full rounded-[38px] bg-slate-950 p-2.5 shadow-phone ring-1 ring-white/20 flex flex-col justify-between overflow-hidden">
                     {/* Screen Glass Container */}

@@ -382,24 +382,24 @@ export default function ScanModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[999] overflow-y-auto bg-slate-950/80 backdrop-blur-md p-3 sm:p-6 flex items-center justify-center"
+      className="fixed inset-0 z-[999] overflow-y-auto bg-slate-950/80 backdrop-blur-md p-2 sm:p-6 flex items-center justify-center"
     >
-      <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden my-auto max-h-[92vh] flex flex-col z-[1000]">
+      <div className="relative w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden my-auto max-h-[96vh] sm:max-h-[92vh] flex flex-col z-[1000]">
         {/* Sticky Modal Header */}
-        <div className="sticky top-0 z-30 shrink-0 bg-forest-850 px-5 sm:px-6 py-4 text-white flex items-center justify-between shadow-md border-b border-forest-800">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-forest-500/20 border border-forest-400/30 flex items-center justify-center">
-              <Camera className="text-forest-300" size={22} />
+        <div className="sticky top-0 z-30 shrink-0 bg-forest-850 px-4 sm:px-6 py-3.5 sm:py-4 text-white flex items-center justify-between shadow-md border-b border-forest-800">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-forest-500/20 border border-forest-400/30 flex items-center justify-center shrink-0">
+              <Camera className="text-forest-300" size={20} />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2">
-                NirikshanAI Live Scanner & Compliance Audit
-                <span className="text-[10px] font-bold bg-forest-600/70 text-forest-100 px-2 py-0.5 rounded-full uppercase tracking-wider hidden sm:inline-block">
-                  Live Engine
+              <h3 className="text-sm sm:text-lg font-extrabold flex items-center gap-2">
+                <span>NirikshanAI Scanner</span>
+                <span className="text-[9px] sm:text-[10px] font-bold bg-forest-600/70 text-forest-100 px-1.5 sm:px-2 py-0.5 rounded-full uppercase tracking-wider">
+                  Live AI
                 </span>
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-300">
-                Rule 6 Statutory Declaration Extraction & Legal Metrology Verification
+              <p className="text-[10px] sm:text-xs text-slate-300 line-clamp-1">
+                Rule 6 Statutory Declaration Extraction & Verification
               </p>
             </div>
           </div>
@@ -415,9 +415,9 @@ export default function ScanModal({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-6">
+        <div className="p-3 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6">
           {/* Navigation Tabs */}
-          <div className="flex items-center gap-2 p-1 bg-slate-100/80 rounded-2xl border border-slate-200">
+          <div className="flex items-center gap-1 sm:gap-2 p-1 bg-slate-100/80 rounded-xl sm:rounded-2xl border border-slate-200">
             <button
               type="button"
               onClick={() => {
@@ -426,14 +426,15 @@ export default function ScanModal({
                 setScanError(null);
               }}
               className={clsx(
-                "flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer",
+                "flex-1 py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer",
                 activeTab === "camera"
                   ? "bg-white text-forest-900 shadow-sm border border-slate-200/80"
                   : "text-slate-600 hover:text-slate-900"
               )}
             >
-              <Camera size={16} className="text-forest-700" />
-              <span>Live Device Camera</span>
+              <Camera size={15} className="text-forest-700 shrink-0" />
+              <span className="hidden sm:inline">Live Device Camera</span>
+              <span className="sm:hidden">Camera</span>
             </button>
 
             <button
@@ -443,14 +444,15 @@ export default function ScanModal({
                 stopCamera();
               }}
               className={clsx(
-                "flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer",
+                "flex-1 py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer",
                 activeTab === "upload"
                   ? "bg-white text-forest-900 shadow-sm border border-slate-200/80"
                   : "text-slate-600 hover:text-slate-900"
               )}
             >
-              <Upload size={16} className="text-forest-700" />
-              <span>Upload Custom Photo</span>
+              <Upload size={15} className="text-forest-700 shrink-0" />
+              <span className="hidden sm:inline">Upload Custom Photo</span>
+              <span className="sm:hidden">Upload</span>
             </button>
 
             <button
@@ -461,14 +463,15 @@ export default function ScanModal({
                 setLiveResult(null);
               }}
               className={clsx(
-                "flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer",
+                "flex-1 py-2 sm:py-2.5 px-2 sm:px-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer",
                 activeTab === "sample"
                   ? "bg-white text-forest-900 shadow-sm border border-slate-200/80"
                   : "text-slate-600 hover:text-slate-900"
               )}
             >
-              <Layers size={16} className="text-forest-700" />
-              <span>Sample Test Packages</span>
+              <Layers size={15} className="text-forest-700 shrink-0" />
+              <span className="hidden sm:inline">Sample Packages</span>
+              <span className="sm:hidden">Samples</span>
             </button>
           </div>
 
@@ -476,7 +479,7 @@ export default function ScanModal({
           {activeTab === "camera" && (
             <div className="space-y-3">
               {!capturedImage ? (
-                <div className="relative w-full h-64 sm:h-80 bg-slate-950 rounded-2xl overflow-hidden shadow-inner border border-slate-800 flex items-center justify-center">
+                <div className="relative w-full h-56 sm:h-80 bg-slate-950 rounded-2xl overflow-hidden shadow-inner border border-slate-800 flex items-center justify-center">
                   <video
                     ref={videoRef}
                     autoPlay
@@ -489,7 +492,7 @@ export default function ScanModal({
                   {/* Viewfinder Reticle with Laser Beam */}
                   {cameraActive && (
                     <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                      <div className="relative w-48 sm:w-64 h-48 sm:h-56 border-2 border-dashed border-emerald-400/80 rounded-2xl">
+                      <div className="relative w-44 sm:w-64 h-44 sm:h-56 border-2 border-dashed border-emerald-400/80 rounded-2xl">
                         <div className="absolute -top-1 -left-1 w-5 h-5 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg" />
                         <div className="absolute -top-1 -right-1 w-5 h-5 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg" />
                         <div className="absolute -bottom-1 -left-1 w-5 h-5 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg" />
@@ -514,23 +517,24 @@ export default function ScanModal({
                   )}
 
                   {cameraActive && (
-                    <div className="absolute bottom-4 inset-x-0 flex items-center justify-center gap-4 z-20">
+                    <div className="absolute bottom-3 sm:bottom-4 inset-x-0 flex items-center justify-center gap-2.5 sm:gap-4 z-20 px-3">
                       <button
                         type="button"
                         onClick={handleSwitchCamera}
                         title="Switch Camera (Front/Back)"
-                        className="p-3 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white border border-white/20 shadow-lg cursor-pointer transition-all active:scale-95"
+                        className="p-2.5 sm:p-3 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white border border-white/20 shadow-lg cursor-pointer transition-all active:scale-95 shrink-0"
                       >
-                        <RotateCw size={18} />
+                        <RotateCw size={16} />
                       </button>
 
                       <button
                         type="button"
                         onClick={handleCapturePhoto}
-                        className="btn-forest px-6 py-3 rounded-2xl text-sm font-black shadow-2xl shadow-forest-900/50 flex items-center gap-2 cursor-pointer hover:scale-105 active:scale-95 transition-all border-2 border-white/40"
+                        className="btn-forest px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-black shadow-2xl shadow-forest-900/50 flex items-center gap-2 cursor-pointer hover:scale-105 active:scale-95 transition-all border-2 border-white/40"
                       >
-                        <Camera size={20} className="stroke-[2.5]" />
-                        <span>Capture & Check Label</span>
+                        <Camera size={18} className="stroke-[2.5]" />
+                        <span className="hidden sm:inline">Capture & Check Label</span>
+                        <span className="sm:hidden">Capture Label</span>
                       </button>
                     </div>
                   )}

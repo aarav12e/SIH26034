@@ -61,45 +61,45 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
       {/* Header Banner with Forest & Slate Theme */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 bg-gradient-to-r from-forest-950 via-slate-900 to-forest-900 p-8 rounded-3xl text-white shadow-2xl relative overflow-hidden border border-forest-800/40">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 bg-gradient-to-r from-forest-950 via-slate-900 to-forest-900 p-5 sm:p-8 rounded-2xl sm:rounded-3xl text-white shadow-2xl relative overflow-hidden border border-forest-800/40">
         <div className="relative z-10 space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest-500/20 border border-forest-400/30 text-forest-300 text-xs font-extrabold tracking-wide">
             <Activity size={13} className="animate-pulse text-emerald-400" />
             <span>Market Surveillance Engine · Active</span>
           </div>
-          <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-white">
+          <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-white">
             Legal Metrology Command Center
           </h1>
-          <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
             Real-time compliance monitoring, automated package declaration verification, and statutory enforcement
             tracking under the Legal Metrology (Packaged Commodities) Rules, 2011.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 relative z-10">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 relative z-10">
           <button
             type="button"
             onClick={() => openScan("camera")}
-            className="btn-forest px-5 py-3 rounded-xl text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-forest-950/40 hover:scale-105 transition-all cursor-pointer border border-white/20"
+            className="btn-forest px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-forest-950/40 hover:scale-105 transition-all cursor-pointer border border-white/20"
           >
-            <Camera size={18} className="stroke-[2.2]" />
+            <Camera size={16} className="stroke-[2.2]" />
             <span>Scan Product</span>
           </button>
 
           <Link
             href="/violations"
-            className="inline-flex items-center gap-2 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 px-4 py-3 rounded-xl text-xs font-bold transition-all shadow-sm"
+            className="inline-flex items-center gap-1.5 sm:gap-2 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl text-xs font-bold transition-all shadow-sm"
           >
-            <AlertTriangle size={15} />
+            <AlertTriangle size={14} />
             <span>Violations Queue</span>
           </Link>
 
           <Link
             href="/inspections"
-            className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/15 text-white px-4 py-3 rounded-xl text-xs font-bold transition-all"
+            className="inline-flex items-center gap-1.5 sm:gap-2 bg-white/10 hover:bg-white/20 border border-white/15 text-white px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl text-xs font-bold transition-all"
           >
             <span>All Records</span>
-            <ArrowRight size={14} />
+            <ArrowRight size={13} />
           </Link>
         </div>
 
@@ -109,7 +109,7 @@ export default function DashboardPage() {
       </div>
 
       {/* KPI Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4">
         {statsLoading ? (
           Array.from({ length: 6 }).map((_, i) => <StatCardSkeleton key={i} />)
         ) : (

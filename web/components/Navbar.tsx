@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   Package,
   ScrollText,
+  Home,
 } from "lucide-react";
 import clsx from "clsx";
 import LoginModal from "./LoginModal";
@@ -56,41 +57,41 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
   // When logged in as Officer/Admin, show all options right here in the top Navbar!
   const navLinks = user
     ? [
-        { name: "Home", href: "/", authRequired: false },
-        { name: "Scan & Check", href: "#scan", onClick: onOpenScan, authRequired: false, isScan: true },
-        { name: "Dashboard", href: "/dashboard", authRequired: true },
-        { name: "Inspections", href: "/inspections", authRequired: true },
-        { name: "Violations", href: "/violations", authRequired: true, badge: "Live" },
-        { name: "Products", href: "/products", authRequired: true },
-        { name: "Rules", href: "/rules", authRequired: true },
+        { name: "Home", href: "/", icon: Home, authRequired: false },
+        { name: "Scan & Check", href: "#scan", icon: Camera, onClick: onOpenScan, authRequired: false, isScan: true },
+        { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, authRequired: true },
+        { name: "Inspections", href: "/inspections", icon: ClipboardList, authRequired: true },
+        { name: "Violations", href: "/violations", icon: AlertTriangle, authRequired: true, badge: "Live" },
+        { name: "Products", href: "/products", icon: Package, authRequired: true },
+        { name: "Rules", href: "/rules", icon: ScrollText, authRequired: true },
       ]
     : [
-        { name: "Home", href: "/", authRequired: false },
-        { name: "Scan & Check", href: "#scan-section", onClick: onOpenScan, authRequired: false, isScan: true },
-        { name: "Rules", href: "/rules", authRequired: true },
-        { name: "Dashboard", href: "/dashboard", authRequired: true },
-        { name: "Reports & History", href: "/inspections", authRequired: true },
-        { name: "About", href: "/#about-section", authRequired: false },
+        { name: "Home", href: "/", icon: Home, authRequired: false },
+        { name: "Scan & Check", href: "#scan-section", icon: Camera, onClick: onOpenScan, authRequired: false, isScan: true },
+        { name: "Rules", href: "/rules", icon: ScrollText, authRequired: true },
+        { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, authRequired: true },
+        { name: "Reports & History", href: "/inspections", icon: ClipboardList, authRequired: true },
+        { name: "About", href: "/#about-section", icon: Scale, authRequired: false },
       ];
 
   return (
     <>
       <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-[0_1px_12px_rgba(0,0,0,0.03)] transition-all">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
           {/* Logo Section */}
-          <Link href="/" className="flex items-center gap-3 group shrink-0">
-            <div className="relative flex items-center justify-center w-11 h-11 rounded-xl border-2 border-forest-700 bg-forest-50/50 text-forest-800 transition-transform group-hover:scale-105">
-              <Shield className="w-7 h-7 text-forest-700 stroke-[1.75]" />
-              <Scale className="w-3.5 h-3.5 text-forest-800 absolute center stroke-[2.2]" />
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
+            <div className="relative flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl border-2 border-forest-700 bg-forest-50/50 text-forest-800 transition-transform group-hover:scale-105">
+              <Shield className="w-5 h-5 sm:w-7 sm:h-7 text-forest-700 stroke-[1.75]" />
+              <Scale className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-forest-800 absolute center stroke-[2.2]" />
             </div>
             <div className="flex flex-col">
               <div className="flex items-center gap-1.5">
-                <span className="text-xl font-black tracking-tight text-slate-900 font-sans">
+                <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 font-sans">
                   Nirikshan<span className="text-forest-750 font-black">AI</span>
                 </span>
               </div>
-              <span className="text-[10.5px] font-semibold text-slate-500 tracking-tight -mt-0.5">
-                Legal Metrology Compliance System
+              <span className="text-[9.5px] sm:text-[10.5px] font-semibold text-slate-500 tracking-tight -mt-0.5">
+                Legal Metrology Compliance
               </span>
             </div>
           </Link>
@@ -276,8 +277,41 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-1 shadow-lg animate-fade-in">
+          <div className="lg:hidden border-t border-slate-100 bg-white/98 backdrop-blur-xl px-4 py-4 space-y-1.5 shadow-xl animate-fade-in max-h-[85vh] overflow-y-auto">
+            {/* Officer Profile Card if Logged In */}
+            {user && (
+              <div className="mb-3 p-3 rounded-2xl bg-forest-50/80 border border-forest-200/80 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-9 w-9 rounded-xl bg-forest-700 text-white flex items-center justify-center font-black text-xs shadow-sm">
+                    {user.full_name?.charAt(0)?.toUpperCase() || "O"}
+                  </div>
+                  <div>
+                    <p className="text-xs font-black text-slate-900 line-clamp-1">{user.full_name}</p>
+                    <span className="text-[9.5px] uppercase font-extrabold text-forest-700 bg-forest-100 px-1.5 py-0.5 rounded">
+                      {user.role}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleLogout();
+                  }}
+                  className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 border border-rose-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  title="Sign Out"
+                >
+                  <LogOut size={13} />
+                  <span>Exit</span>
+                </button>
+              </div>
+            )}
+
             {navLinks.map((link) => {
+              const Icon = link.icon || Shield;
+              const isHome = link.name === "Home";
+              const isActive = isHome ? pathname === "/" : pathname.startsWith(link.href) && link.href !== "#";
+
               if (link.isScan) {
                 return (
                   <button
@@ -287,10 +321,15 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
                       setMobileMenuOpen(false);
                       link.onClick?.();
                     }}
-                    className="w-full text-left px-3 py-2 text-sm font-bold text-forest-850 bg-forest-50 rounded-xl flex items-center gap-2"
+                    className="w-full text-left px-3.5 py-3 text-sm font-black text-white bg-gradient-to-r from-forest-700 to-forest-900 rounded-xl flex items-center justify-between shadow-md shadow-forest-900/20 active:scale-[0.98] transition-all cursor-pointer"
                   >
-                    <Camera size={16} />
-                    <span>{link.name}</span>
+                    <div className="flex items-center gap-2.5">
+                      <Camera size={18} className="text-forest-200" />
+                      <span>{link.name}</span>
+                    </div>
+                    <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                      Instant
+                    </span>
                   </button>
                 );
               }
@@ -304,9 +343,10 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
                       setMobileMenuOpen(false);
                       link.onClick?.();
                     }}
-                    className="w-full text-left px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-forest-50 hover:text-forest-800 rounded-xl"
+                    className="w-full text-left px-3.5 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 hover:bg-forest-50 hover:text-forest-800 rounded-xl flex items-center gap-2.5 active:scale-[0.98] transition-all cursor-pointer"
                   >
-                    {link.name}
+                    <Icon size={16} className="text-slate-400" />
+                    <span>{link.name}</span>
                   </button>
                 );
               }
@@ -320,9 +360,13 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
                       setMobileMenuOpen(false);
                       setLoginModalOpen(true);
                     }}
-                    className="w-full text-left px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-forest-50 hover:text-forest-800 rounded-xl cursor-pointer"
+                    className="w-full text-left px-3.5 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 hover:bg-forest-50 hover:text-forest-800 rounded-xl flex items-center justify-between active:scale-[0.98] transition-all cursor-pointer"
                   >
-                    {link.name}
+                    <div className="flex items-center gap-2.5">
+                      <Icon size={16} className="text-slate-400" />
+                      <span>{link.name}</span>
+                    </div>
+                    <span className="text-[10px] text-slate-400 font-bold">Requires Login</span>
                   </button>
                 );
               }
@@ -332,11 +376,19 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
                   key={link.name}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-forest-50 hover:text-forest-800 rounded-xl"
+                  className={clsx(
+                    "flex items-center justify-between px-3.5 py-2.5 min-h-[44px] text-sm font-semibold rounded-xl active:scale-[0.98] transition-all",
+                    isActive
+                      ? "bg-forest-50 text-forest-850 font-bold border border-forest-200/80"
+                      : "text-slate-700 hover:bg-forest-50 hover:text-forest-800"
+                  )}
                 >
-                  <span>{link.name}</span>
+                  <div className="flex items-center gap-2.5">
+                    <Icon size={16} className={isActive ? "text-forest-750" : "text-slate-400"} />
+                    <span>{link.name}</span>
+                  </div>
                   {link.badge && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
                       {link.badge}
                     </span>
                   )}
@@ -344,24 +396,7 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
               );
             })}
 
-            {user ? (
-              <div className="pt-3 border-t border-slate-100 space-y-2">
-                <div className="px-3 py-1">
-                  <p className="text-xs font-bold text-slate-800">{user.full_name}</p>
-                  <p className="text-[10px] uppercase font-bold text-forest-700">{user.role}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    handleLogout();
-                  }}
-                  className="w-full text-left px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl"
-                >
-                  Sign Out
-                </button>
-              </div>
-            ) : (
+            {!user && (
               <div className="pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -369,9 +404,10 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
                     setMobileMenuOpen(false);
                     setLoginModalOpen(true);
                   }}
-                  className="btn-forest w-full text-center py-2 text-xs rounded-xl"
+                  className="btn-forest w-full text-center py-3 text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-md cursor-pointer"
                 >
-                  Login / Sign Up
+                  <User size={15} />
+                  <span>Officer Login / Sign In</span>
                 </button>
               </div>
             )}

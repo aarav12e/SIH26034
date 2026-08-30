@@ -17,8 +17,8 @@ export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps
 
   return (
     <footer className="bg-slate-950 text-slate-400 border-t border-slate-800 text-xs mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
           <div className="space-y-3 md:col-span-2">
             <div className="flex items-center gap-3">
               <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-forest-800 text-white font-bold">
