@@ -4,7 +4,19 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { login } from "@/lib/api";
-import { ShieldCheck, Lock, Mail, ArrowRight, X, Sparkles, UserCheck, ShieldAlert } from "lucide-react";
+import {
+  ShieldCheck,
+  Lock,
+  Mail,
+  ArrowRight,
+  X,
+  Sparkles,
+  UserCheck,
+  ShieldAlert,
+  Eye,
+  EyeOff,
+} from "lucide-react";
+import clsx from "clsx";
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -16,6 +28,7 @@ export default function LoginModal({ isOpen, onClose, onSuccess }: LoginModalPro
   const router = useRouter();
   const [email, setEmail] = useState("admin@nirikshan.ai");
   const [password, setPassword] = useState("admin123");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -90,15 +103,27 @@ export default function LoginModal({ isOpen, onClose, onSuccess }: LoginModalPro
         <div className="p-6 space-y-5">
           {/* Quick Role Selection for Immediate Access */}
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <Sparkles size={13} className="text-forest-700" /> Instant 1-Click Role Access
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Sparkles size={13} className="text-forest-700" /> Instant 1-Click Role Access
+              </span>
+              <span className="text-[10px] text-slate-400 font-normal lowercase">tap to autofill & test</span>
             </label>
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => handleLogin("inspector@nirikshan.ai", "inspector123")}
+                onClick={() => {
+                  setEmail("inspector@nirikshan.ai");
+                  setPassword("inspector123");
+                  handleLogin("inspector@nirikshan.ai", "inspector123");
+                }}
                 disabled={loading}
-                className="p-3 text-left rounded-2xl border border-forest-200 bg-forest-50/70 hover:bg-forest-100 hover:border-forest-400 transition-all group"
+                className={clsx(
+                  "p-3 text-left rounded-2xl border transition-all cursor-pointer group active:scale-[0.98]",
+                  email === "inspector@nirikshan.ai"
+                    ? "border-forest-500 bg-forest-100/90 ring-2 ring-forest-500/30 shadow-sm"
+                    : "border-forest-200 bg-forest-50/70 hover:bg-forest-100 hover:border-forest-400"
+                )}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-extrabold text-forest-850 group-hover:text-forest-950 flex items-center gap-1">
@@ -111,9 +136,18 @@ export default function LoginModal({ isOpen, onClose, onSuccess }: LoginModalPro
 
               <button
                 type="button"
-                onClick={() => handleLogin("admin@nirikshan.ai", "admin123")}
+                onClick={() => {
+                  setEmail("admin@nirikshan.ai");
+                  setPassword("admin123");
+                  handleLogin("admin@nirikshan.ai", "admin123");
+                }}
                 disabled={loading}
-                className="p-3 text-left rounded-2xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 hover:border-indigo-400 transition-all group"
+                className={clsx(
+                  "p-3 text-left rounded-2xl border transition-all cursor-pointer group active:scale-[0.98]",
+                  email === "admin@nirikshan.ai"
+                    ? "border-indigo-500 bg-indigo-100/90 ring-2 ring-indigo-500/30 shadow-sm"
+                    : "border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 hover:border-indigo-400"
+                )}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-extrabold text-indigo-950 flex items-center gap-1">
@@ -142,13 +176,15 @@ export default function LoginModal({ isOpen, onClose, onSuccess }: LoginModalPro
           >
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">Email ID</label>
-              <div className="relative">
-                <Mail size={16} className="absolute left-3.5 top-3 text-slate-400" />
+              <div className="relative rounded-xl">
+                <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center">
+                  <Mail size={17} className="text-slate-400" />
+                </div>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="input pl-10 text-sm"
+                  className="w-full rounded-xl border border-slate-200 bg-white !pl-11 pr-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 shadow-sm transition-all focus:outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-500/10"
                   placeholder="officer@department.gov.in"
                   required
                 />
@@ -157,16 +193,27 @@ export default function LoginModal({ isOpen, onClose, onSuccess }: LoginModalPro
 
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">Password</label>
-              <div className="relative">
-                <Lock size={16} className="absolute left-3.5 top-3 text-slate-400" />
+              <div className="relative rounded-xl">
+                <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center">
+                  <Lock size={17} className="text-slate-400" />
+                </div>
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="input pl-10 text-sm"
+                  className="w-full rounded-xl border border-slate-200 bg-white !pl-11 !pr-11 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 shadow-sm transition-all focus:outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-500/10"
                   placeholder="••••••••"
                   required
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer transition-colors"
+                  title={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
             </div>
 

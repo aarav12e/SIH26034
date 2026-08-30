@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import {
   X,
   Upload,
@@ -20,9 +21,13 @@ import {
   Layers,
   Image as ImageIcon,
   HelpCircle,
+  FileDown,
+  Database,
+  ExternalLink,
+  Check,
 } from "lucide-react";
 import clsx from "clsx";
-import { quickScanCommodity, QuickScanResult } from "@/lib/api";
+import { quickScanCommodity, QuickScanResult, saveQuickScan, SaveScanResult } from "@/lib/api";
 
 interface ScanModalProps {
   isOpen: boolean;
@@ -182,6 +187,10 @@ export default function ScanModal({
   const [liveResult, setLiveResult] = useState<QuickScanResult | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedRecord, setSavedRecord] = useState<SaveScanResult | null>(null);
+  const [hoveredFieldIndex, setHoveredFieldIndex] = useState<number | null>(null);
+  const [showBoundingBoxes, setShowBoundingBoxes] = useState(true);
 
   useEffect(() => {
     setMounted(true);
@@ -205,6 +214,9 @@ export default function ScanModal({
       setUploadedFileName(null);
       setLiveResult(null);
       setScanError(null);
+      setSavedRecord(null);
+      setHoveredFieldIndex(null);
+      setShowBoundingBoxes(true);
     }
   }, [isOpen, defaultTab]);
 
@@ -372,6 +384,55 @@ export default function ScanModal({
       } finally {
         setIsScanning(false);
       }
+    }
+  }
+
+  async function handleSaveToDatabase(): Promise<SaveScanResult | null> {
+    if (savedRecord) return savedRecord;
+
+    setIsSaving(true);
+    setScanError(null);
+    try {
+      let payload;
+      if (liveResult && liveResult.is_packaged_commodity) {
+        payload = {
+          commodity_name: liveResult.commodity_name || liveResult.detected_subject || "Audited Packaged Commodity",
+          status: liveResult.status,
+          summary: liveResult.summary,
+          fields: liveResult.fields,
+          location_note: activeTab === "camera" ? "Live Camera Field Audit" : "Uploaded Image Audit",
+        };
+      } else if (selectedProduct) {
+        payload = {
+          commodity_name: selectedProduct.name,
+          status: selectedProduct.status,
+          summary: selectedProduct.summary,
+          fields: selectedProduct.fields,
+          location_note: "Pre-Configured Test Package Audit",
+        };
+      }
+
+      if (!payload) return null;
+
+      const res = await saveQuickScan(payload);
+      setSavedRecord(res);
+      return res;
+    } catch (err: any) {
+      console.error("Save scan error:", err);
+      setScanError(err?.response?.data?.detail || "Failed to register inspection in database.");
+      return null;
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleExportPdf() {
+    let rec = savedRecord;
+    if (!rec) {
+      rec = await handleSaveToDatabase();
+    }
+    if (rec && rec.pdf_url) {
+      window.open(rec.pdf_url, "_blank");
     }
   }
 
@@ -768,6 +829,162 @@ export default function ScanModal({
                       {liveResult.summary}
                     </p>
 
+                    {/* AR Bounding Box Viewfinder (Interactive Detection Overlay) */}
+                    {(uploadedPreview || capturedImage) && (
+                      <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 flex flex-col items-center justify-center shadow-md">
+                        {/* Shrink-wrapped container that matches the exact dimensions of the image */}
+                        <div className="relative w-full flex items-center justify-center bg-slate-900/95 py-3 px-2 overflow-hidden min-h-[220px]">
+                          {/* Inner wrapper matching exact rendered image width & height */}
+                          <div className="relative inline-block max-w-full">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={uploadedPreview || capturedImage || ""}
+                              alt="Audited packaging label"
+                              className="max-h-72 w-auto max-w-full object-contain select-none block rounded-xl shadow-xl border border-white/10"
+                            />
+
+                            {/* Bounding Box Overlays placed exactly on top of the image */}
+                            {showBoundingBoxes && liveResult.fields && (
+                              <div className="absolute inset-0 pointer-events-none">
+                                {liveResult.fields.map((f, idx) => {
+                                  // Use real 2D box if present, or contextual layout fallback
+                                  let box = f.box_2d;
+                                  if (!box || box.length !== 4) {
+                                    const l = f.label.toLowerCase();
+                                    if (l.includes("quantity")) box = [280, 250, 320, 500];
+                                    else if (l.includes("mrp") || l.includes("price")) box = [325, 250, 365, 620];
+                                    else if (l.includes("unit sale") || l.includes("usp")) box = [370, 250, 405, 520];
+                                    else if (l.includes("mfg") || l.includes("date")) box = [410, 250, 445, 520];
+                                    else if (l.includes("mfd") || l.includes("address") || l.includes("packer") || l.includes("manufacturer")) box = [455, 250, 560, 750];
+                                    else if (l.includes("consumer") || l.includes("care") || l.includes("customer")) box = [575, 250, 630, 750];
+                                    else box = [250 + (idx * 55), 250, 300 + (idx * 55), 650];
+                                  }
+
+                                  const [ymin, xmin, ymax, xmax] = box;
+                                  const top = `${ymin / 10}%`;
+                                  const left = `${xmin / 10}%`;
+                                  const width = `${Math.max(5, (xmax - xmin) / 10)}%`;
+                                  const height = `${Math.max(3.5, (ymax - ymin) / 10)}%`;
+                                  const isHovered = hoveredFieldIndex === idx;
+
+                                  return (
+                                    <div
+                                      key={idx}
+                                      style={{ top, left, width, height }}
+                                      className={clsx(
+                                        "absolute rounded-md border-2 transition-all pointer-events-auto cursor-pointer",
+                                        f.valid
+                                          ? isHovered
+                                            ? "border-emerald-300 bg-emerald-400/40 ring-4 ring-emerald-400/60 z-30 shadow-lg shadow-emerald-900/60 scale-[1.02]"
+                                            : "border-emerald-400/85 bg-emerald-500/15 hover:bg-emerald-500/30 hover:border-emerald-200 z-10"
+                                          : isHovered
+                                            ? "border-rose-300 bg-rose-400/40 ring-4 ring-rose-400/60 z-30 shadow-lg shadow-rose-900/60 scale-[1.02]"
+                                            : "border-rose-400/85 bg-rose-500/15 hover:bg-rose-500/30 hover:border-rose-200 z-10"
+                                      )}
+                                      onMouseEnter={() => setHoveredFieldIndex(idx)}
+                                      onMouseLeave={() => setHoveredFieldIndex(null)}
+                                      onClick={() => {
+                                        setHoveredFieldIndex(idx);
+                                        const el = document.getElementById(`decl-card-${idx}`);
+                                        if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                                      }}
+                                    >
+                                      {/* Non-clipping Label Tag */}
+                                      <div
+                                        className={clsx(
+                                          "absolute left-0 z-40 transition-all pointer-events-none",
+                                          ymin > 70 ? "-top-5" : "top-0.5"
+                                        )}
+                                      >
+                                        <span
+                                          className={clsx(
+                                            "text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded shadow-md whitespace-nowrap transition-all block",
+                                            f.valid ? "bg-emerald-700 text-white" : "bg-rose-700 text-white",
+                                            isHovered ? "ring-2 ring-white scale-110 shadow-lg" : "opacity-90"
+                                          )}
+                                        >
+                                          {f.label}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Toggle Detection Layer Button in top right */}
+                          <button
+                            type="button"
+                            onClick={() => setShowBoundingBoxes(!showBoundingBoxes)}
+                            className="absolute top-3 right-3 z-30 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-900/90 hover:bg-slate-800 text-white backdrop-blur-md border border-slate-700 flex items-center gap-1.5 shadow-lg cursor-pointer transition-all active:scale-95"
+                            title={showBoundingBoxes ? "Hide all detection boxes" : "Show all detection boxes"}
+                          >
+                            <Layers size={13} className={showBoundingBoxes ? "text-emerald-400" : "text-slate-400"} />
+                            <span>{showBoundingBoxes ? "Hide Detection Boxes" : "Show Detection Boxes"}</span>
+                          </button>
+                        </div>
+
+                        <div className="w-full bg-slate-900 px-4 py-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800">
+                          <span className="flex items-center gap-1.5">
+                            <Sparkles size={13} className="text-forest-400" />
+                            {showBoundingBoxes
+                              ? "Hover over any bounding box or declaration card to cross-inspect"
+                              : "Detection layer hidden. Click 'Show Detection Boxes' to reveal AI overlays."}
+                          </span>
+                          <span className="font-mono text-[10px] text-slate-500">
+                            {showBoundingBoxes ? "Detection Boxes: Active" : "Detection Boxes: Hidden"}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Rule 6(1)(e) Unit Sale Price (USP) Mathematical Cross-Check Card */}
+                    {liveResult.usp_math_audit && liveResult.usp_math_audit.audited && (
+                      <div className="p-4 rounded-2xl bg-gradient-to-br from-white via-slate-50 to-forest-50/30 border border-slate-200/90 shadow-sm space-y-2.5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                            <Sparkles size={14} className="text-forest-700" />
+                            Rule 6(1)(e) Unit Sale Price (USP) Mathematical Audit
+                          </span>
+                          {liveResult.usp_math_audit.is_mathematically_accurate ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                              <CheckCircle2 size={13} /> Mathematically Accurate
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200 animate-pulse">
+                              <AlertTriangle size={13} /> Arithmetic Violation / Price Overcharge
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
+                          <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                            <span className="text-[10px] text-slate-400 block font-semibold">Declared MRP</span>
+                            <span className="font-bold text-slate-800">{liveResult.usp_math_audit.mrp || "—"}</span>
+                          </div>
+                          <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                            <span className="text-[10px] text-slate-400 block font-semibold">Net Quantity</span>
+                            <span className="font-bold text-slate-800">{liveResult.usp_math_audit.net_quantity || "—"}</span>
+                          </div>
+                          <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                            <span className="text-[10px] text-slate-400 block font-semibold">Statutory Legal USP (MRP ÷ Qty)</span>
+                            <span className="font-bold text-forest-700">{liveResult.usp_math_audit.expected_usp || "—"}</span>
+                          </div>
+                          <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                            <span className="text-[10px] text-slate-400 block font-semibold">Printed / Declared USP</span>
+                            <span className={clsx("font-bold", liveResult.usp_math_audit.is_mathematically_accurate ? "text-slate-800" : "text-rose-600 font-extrabold")}>
+                              {liveResult.usp_math_audit.declared_usp || "—"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 font-medium pt-0.5">
+                          {liveResult.usp_math_audit.discrepancy_note}
+                        </p>
+                      </div>
+                    )}
+
                     {liveResult.fields && liveResult.fields.length > 0 && (
                       <div className="space-y-2">
                         <span className="text-xs font-bold text-slate-600 uppercase tracking-wider block">
@@ -777,7 +994,15 @@ export default function ScanModal({
                           {liveResult.fields.map((f, idx) => (
                             <div
                               key={idx}
-                              className="p-3 bg-white rounded-xl border border-slate-200/80 flex items-start justify-between gap-2 shadow-sm"
+                              id={`decl-card-${idx}`}
+                              onMouseEnter={() => setHoveredFieldIndex(idx)}
+                              onMouseLeave={() => setHoveredFieldIndex(null)}
+                              className={clsx(
+                                "p-3 rounded-xl border transition-all flex items-start justify-between gap-2 shadow-sm cursor-pointer",
+                                hoveredFieldIndex === idx
+                                  ? "ring-2 ring-forest-500 border-forest-500 bg-forest-50/70 scale-[1.01]"
+                                  : "bg-white border-slate-200/80 hover:border-forest-300"
+                              )}
                             >
                               <div>
                                 <span className="text-[10px] font-semibold text-slate-400 block">{f.rule}</span>
@@ -801,6 +1026,79 @@ export default function ScanModal({
                         </div>
                       </div>
                     )}
+
+                    {/* Official Enforcement Actions: Save to Database & Export PDF */}
+                    <div className="p-4 rounded-2xl bg-gradient-to-r from-forest-50/90 via-white to-slate-50 border border-forest-200/80 shadow-sm space-y-3 mt-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h5 className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                            <ShieldCheck size={16} className="text-forest-700" />
+                            Official Legal Metrology Actions
+                          </h5>
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            Save this audit record to the central database or generate the Section 65B certified PDF dossier.
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={handleSaveToDatabase}
+                            disabled={isSaving || !!savedRecord}
+                            className={clsx(
+                              "px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer",
+                              savedRecord
+                                ? "bg-emerald-50 text-emerald-800 border border-emerald-300 pointer-events-none"
+                                : "bg-white text-forest-900 border border-forest-300 hover:bg-forest-100/60 hover:border-forest-500 active:scale-95"
+                            )}
+                          >
+                            {savedRecord ? <Check size={14} className="text-emerald-700" /> : <Database size={14} className="text-forest-700" />}
+                            <span>{isSaving ? "Saving Record…" : savedRecord ? "Saved in Database" : "Save in Database"}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleExportPdf}
+                            disabled={isSaving}
+                            className="btn-forest px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                          >
+                            <FileDown size={15} />
+                            <span>Export PDF Report</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Success Card when Saved */}
+                      {savedRecord && (
+                        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                            <span>
+                              Saved to database as Inspection <strong>{savedRecord.inspection_number}</strong> ({savedRecord.outcome.toUpperCase()}).
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <Link
+                              href={`/inspections/${savedRecord.inspection_id}`}
+                              onClick={onClose}
+                              className="text-forest-850 font-bold hover:underline inline-flex items-center gap-1 text-[11px]"
+                            >
+                              <span>Open Dossier</span>
+                              <ExternalLink size={12} />
+                            </Link>
+                            <a
+                              href={savedRecord.pdf_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-forest-850 font-bold hover:underline inline-flex items-center gap-1 text-[11px]"
+                            >
+                              <span>Download PDF</span>
+                              <FileDown size={12} />
+                            </a>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -870,6 +1168,79 @@ export default function ScanModal({
                         )}
                       </div>
                     ))}
+                  </div>
+
+                  {/* Official Enforcement Actions: Save to Database & Export PDF */}
+                  <div className="p-4 rounded-2xl bg-gradient-to-r from-forest-50/90 via-white to-slate-50 border border-forest-200/80 shadow-sm space-y-3 mt-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h5 className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                          <ShieldCheck size={16} className="text-forest-700" />
+                          Official Legal Metrology Actions
+                        </h5>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Save this audit record to the central database or generate the Section 65B certified PDF dossier.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleSaveToDatabase}
+                          disabled={isSaving || !!savedRecord}
+                          className={clsx(
+                            "px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer",
+                            savedRecord
+                              ? "bg-emerald-50 text-emerald-800 border border-emerald-300 pointer-events-none"
+                              : "bg-white text-forest-900 border border-forest-300 hover:bg-forest-100/60 hover:border-forest-500 active:scale-95"
+                          )}
+                        >
+                          {savedRecord ? <Check size={14} className="text-emerald-700" /> : <Database size={14} className="text-forest-700" />}
+                          <span>{isSaving ? "Saving Record…" : savedRecord ? "Saved in Database" : "Save in Database"}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleExportPdf}
+                          disabled={isSaving}
+                          className="btn-forest px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                        >
+                          <FileDown size={15} />
+                          <span>Export PDF Report</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Success Card when Saved */}
+                    {savedRecord && (
+                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                          <span>
+                            Saved to database as Inspection <strong>{savedRecord.inspection_number}</strong> ({savedRecord.outcome.toUpperCase()}).
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <Link
+                            href={`/inspections/${savedRecord.inspection_id}`}
+                            onClick={onClose}
+                            className="text-forest-850 font-bold hover:underline inline-flex items-center gap-1 text-[11px]"
+                          >
+                            <span>Open Dossier</span>
+                            <ExternalLink size={12} />
+                          </Link>
+                          <a
+                            href={savedRecord.pdf_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-forest-850 font-bold hover:underline inline-flex items-center gap-1 text-[11px]"
+                          >
+                            <span>Download PDF</span>
+                            <FileDown size={12} />
+                          </a>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

@@ -152,6 +152,11 @@ export async function reviewViolation(id: string) {
   return data;
 }
 
+export async function batchReviewViolations(payload: { result?: string; violation_ids?: string[] }): Promise<{ success: boolean; reviewed_count: number; message: string }> {
+  const { data } = await api.post("/violations/batch-review", payload);
+  return data;
+}
+
 export async function fetchRuleVersions() {
   const { data } = await api.get("/rules/versions");
   return data;
@@ -171,6 +176,18 @@ export interface QuickScanField {
   rule: string;
   valid: boolean;
   explanation?: string;
+  box_2d?: [number, number, number, number] | null; // [ymin, xmin, ymax, xmax] (0 to 1000 scale)
+}
+
+export interface UspMathAudit {
+  audited: boolean;
+  mrp?: string;
+  net_quantity?: string;
+  expected_usp?: string;
+  declared_usp?: string;
+  is_mathematically_accurate: boolean;
+  discrepancy_note?: string;
+  note?: string;
 }
 
 export interface QuickScanResult {
@@ -181,6 +198,7 @@ export interface QuickScanResult {
   commodity_name?: string;
   fields: QuickScanField[];
   raw_text_excerpt?: string;
+  usp_math_audit?: UspMathAudit;
 }
 
 export async function quickScanCommodity(fileOrBlob: File | Blob, filename = "capture.jpg"): Promise<QuickScanResult> {
@@ -192,5 +210,35 @@ export async function quickScanCommodity(fileOrBlob: File | Blob, filename = "ca
       "Content-Type": "multipart/form-data",
     },
   });
+  return data;
+}
+
+export interface SaveScanPayload {
+  commodity_name?: string;
+  status: string;
+  summary?: string;
+  location_note?: string;
+  fields?: Array<{
+    rule?: string;
+    label: string;
+    value: string;
+    valid: boolean;
+    explanation?: string;
+  }>;
+}
+
+export interface SaveScanResult {
+  success: boolean;
+  inspection_id: string;
+  inspection_number: string;
+  outcome: string;
+  product_name: string;
+  pdf_url: string;
+  docx_url: string;
+  message: string;
+}
+
+export async function saveQuickScan(payload: SaveScanPayload): Promise<SaveScanResult> {
+  const { data } = await api.post<SaveScanResult>("/inspections/save-scan", payload);
   return data;
 }

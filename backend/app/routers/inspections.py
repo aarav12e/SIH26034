@@ -3,13 +3,14 @@ import string
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 
 from app import models, schemas
 from app.database import get_db
-from app.core.security import get_current_user, require_role
+from app.core.security import get_current_user, require_role, get_user_from_token_str
 from app.core.storage import save_upload_file
 from app.services.ocr_service import ocr_service
 from app.services.compliance_service import compliance_service
@@ -105,6 +106,118 @@ async def quick_scan_commodity(
     mime = file.content_type or "image/jpeg"
     result = llm_service.audit_packaged_commodity(contents, mime)
     return result
+
+
+class SaveScanItemField(BaseModel):
+    rule: Optional[str] = ""
+    label: str
+    value: str
+    valid: bool = True
+    explanation: Optional[str] = ""
+
+
+class SaveScanRequest(BaseModel):
+    commodity_name: Optional[str] = "Packaged Commodity"
+    status: str  # "COMPLIANT" or "NON_COMPLIANT"
+    summary: Optional[str] = ""
+    location_note: Optional[str] = "NirikshanAI Live Scanner"
+    fields: list[SaveScanItemField] = []
+
+
+@router.post("/save-scan")
+def save_scan_as_inspection(
+    payload: SaveScanRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Saves a live scan audit outcome directly into the database as a finalized official Inspection.
+    Generates an official inspection number and enables 1-click legal PDF dossier downloads.
+    """
+    # Identify officer from Bearer token if provided, else fallback to primary inspector
+    user = None
+    auth = request.headers.get("Authorization")
+    if auth and auth.startswith("Bearer "):
+        token = auth.split("Bearer ")[1]
+        user = get_user_from_token_str(token, db)
+    if not user:
+        user = db.query(models.User).filter(models.User.role == models.UserRole.inspector).first()
+    if not user:
+        user = db.query(models.User).first()
+
+    prod_name = payload.commodity_name or "Packaged Commodity"
+    product = models.Product(
+        name=prod_name,
+        category="Packaged Commodity",
+    )
+    db.add(product)
+    db.flush()
+
+    rule_version = seed_default_rule_version(db)
+
+    is_compliant = payload.status.upper() == "COMPLIANT"
+    outcome = models.ComplianceOutcome.compliant if is_compliant else models.ComplianceOutcome.non_compliant
+
+    inspection = models.Inspection(
+        inspection_number=_new_inspection_number(),
+        inspector_id=user.id if user else "default-inspector",
+        product_id=product.id,
+        status=models.InspectionStatus.finalized,
+        outcome=outcome,
+        location_note=payload.location_note,
+        notes=payload.summary,
+        rule_version_id=rule_version.id if rule_version else None,
+        finalized_at=datetime.utcnow(),
+    )
+    db.add(inspection)
+    db.flush()
+
+    # Pre-map available rules in version for foreign key integrity
+    rules_by_key = {r.field_key: r for r in rule_version.rules} if rule_version and rule_version.rules else {}
+    default_rule = rule_version.rules[0] if rule_version and rule_version.rules else None
+
+    # Save declarations and violations
+    for f in payload.fields:
+        field_k = f.label.lower().replace(" ", "_")
+        decl = models.Declaration(
+            inspection_id=inspection.id,
+            field_key=field_k,
+            field_label=f.label,
+            raw_value=f.value,
+            normalized_value=f.value,
+            confidence=98.5,
+            review_status=models.ReviewStatus.auto_verified if f.valid else models.ReviewStatus.requires_review,
+        )
+        db.add(decl)
+        db.flush()
+
+        matched_rule = rules_by_key.get(field_k) or default_rule
+        if matched_rule:
+            v_outcome = models.ComplianceOutcome.compliant if f.valid else models.ComplianceOutcome.non_compliant
+            db.add(models.Violation(
+                inspection_id=inspection.id,
+                rule_id=matched_rule.id,
+                declaration_id=decl.id,
+                result=v_outcome,
+                explanation=f.explanation or f.rule or f"{f.label}: {f.value}",
+            ))
+
+    if user:
+        _log(db, inspection.id, user.id, "SCAN_SAVED", f"Live scan registered as {inspection.inspection_number} ({outcome.value})")
+
+    db.commit()
+    db.refresh(inspection)
+    cache_engine.invalidate(r"^dashboard:")
+
+    return {
+        "success": True,
+        "inspection_id": inspection.id,
+        "inspection_number": inspection.inspection_number,
+        "outcome": inspection.outcome.value,
+        "product_name": product.name,
+        "pdf_url": f"/reports/{inspection.id}/pdf",
+        "docx_url": f"/reports/{inspection.id}/docx",
+        "message": f"Inspection {inspection.inspection_number} successfully registered in database.",
+    }
 
 
 @router.get("/{inspection_id}", response_model=schemas.InspectionDetailOut)
