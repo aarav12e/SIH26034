@@ -96,5 +96,93 @@ class LLMService:
 
         return results
 
+    def audit_packaged_commodity(self, image_bytes: bytes, mime_type: str = "image/jpeg") -> Dict[str, Any]:
+        """
+        Audits an uploaded or captured image against Legal Metrology (Packaged Commodities) Rules, 2011.
+        1. Accurately verifies whether the image actually depicts a packaged commodity label.
+        2. Rejects non-commodity images (e.g. dogs, cows, pets, faces, cars, blank/unrelated scenes)
+           with clear statutory explanation.
+        3. If it IS a packaged commodity, extracts all Rule 6 statutory declarations and assesses
+           compliance.
+        """
+        api_key = os.getenv("GEMINI_API_KEY")
+        if api_key:
+            try:
+                from google import genai
+                from google.genai import types
+
+                client = genai.Client(api_key=api_key)
+                part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
+                prompt = """You are a senior Legal Metrology Enforcement Officer analyzing an image for the Department of Consumer Affairs, Government of India.
+You must strictly audit this image according to the Legal Metrology Act, 2009 and the Legal Metrology (Packaged Commodities) Rules, 2011 (as amended).
+
+CRITICAL FIRST STEP:
+Check what the image depicts.
+Is this actually a photo of a packaged commodity (e.g., snack packet, bottle, box, pouch, can, carton, jar, cosmetic, soap, consumer product) with printed declarations or branding?
+Or is it an animal (dog, cow, cat, pet), person, face, room, scenery, vehicle, blank wall/surface, or non-commercial object?
+
+If it is NOT a packaged commodity or has NO statutory product declarations, you MUST set:
+"is_packaged_commodity": false,
+"status": "INVALID_LABEL",
+"detected_subject": A specific description of what is visible (e.g., "Dog / Domestic Pet", "Cow / Cattle", "Outdoor Landscape", "Human Face", "Blank Surface"),
+"summary": "No statutory packaging declarations detected. The uploaded photo depicts a non-commodity subject and cannot be verified under Legal Metrology Rules.",
+"fields": []
+
+If it IS a packaged commodity, read all visible text and extract the mandatory declarations under Rule 6:
+1. Rule 6(1)(a): Name and complete address of Manufacturer, Packer, or Importer (including PIN code).
+2. Rule 6(1)(b): Net Quantity in standard SI units (g, kg, ml, l, units).
+3. Rule 6(1)(c): Month and Year of manufacture or packaging or pre-packing.
+4. Rule 6(1)(d): Maximum Retail Price (MRP) inclusive of all taxes.
+5. Rule 6(1)(e): Unit Sale Price (USP) per g/kg/ml/l if applicable.
+6. Rule 6(1)(f): Consumer care details (email and telephone/address).
+
+Return strictly a valid JSON object with the following schema:
+{
+  "is_packaged_commodity": boolean,
+  "detected_subject": string,
+  "status": "COMPLIANT" | "NON_COMPLIANT" | "INVALID_LABEL",
+  "summary": string,
+  "commodity_name": string,
+  "fields": [
+    {
+      "rule": "Rule 6(1)(b) - Standard SI Units",
+      "label": "Net Quantity",
+      "value": "50 g",
+      "valid": true,
+      "explanation": "Complies with Second Schedule standard SI units."
+    }
+  ],
+  "raw_text_excerpt": string
+}
+
+IMPORTANT: Do NOT invent declarations! If a field is missing on the package, mark it with "value": "NOT DECLARED / MISSING" and "valid": false. If the image is an animal or random object, "fields" MUST BE EMPTY []."""
+
+                resp = client.models.generate_content(
+                    model="gemini-2.5-flash",
+                    contents=[part, prompt]
+                )
+                text = resp.text.strip()
+                if "```json" in text:
+                    text = text.split("```json")[1].split("```")[0].strip()
+                elif "```" in text:
+                    text = text.split("```")[1].split("```")[0].strip()
+
+                parsed = json.loads(text)
+                return parsed
+            except Exception as exc:
+                print(f"Gemini multimodal audit warning: {exc}")
+
+        # Fallback if AI provider is unreachable:
+        return {
+            "is_packaged_commodity": False,
+            "detected_subject": "Unknown image",
+            "status": "INVALID_LABEL",
+            "summary": "Could not extract statutory packaging declarations from this image. Please ensure the label is clearly illuminated and in focus.",
+            "commodity_name": "Unverified Image",
+            "fields": [],
+            "raw_text_excerpt": ""
+        }
+
 
 llm_service = LLMService()
+

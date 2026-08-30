@@ -18,8 +18,34 @@ SOURCE_URL = "https://consumeraffairs.gov.in/pages/legal-metrology-act"
 
 
 def load_processed_rules() -> list[dict]:
-    """Loads verified legal rules from legal-data/processed/legal_rules.json."""
+    """Loads verified legal rules from bundled legal_rules.json or legal-data/processed/legal_rules.json."""
     current = Path(__file__).resolve().parent
+    local_target = current / "legal_rules.json"
+    if local_target.exists():
+        try:
+            with open(local_target, "r", encoding="utf-8") as f:
+                rules = json.load(f)
+            result = []
+            for r in rules:
+                if not isinstance(r, dict):
+                    continue
+                params = r.get("parameters") or {}
+                vlogic = r.get("validation_logic") or {}
+                field_k = params.get("field_key") if isinstance(params, dict) else "general"
+                result.append({
+                    "code": r.get("rule_code"),
+                    "title": r.get("title") or "Statutory Requirement",
+                    "section_reference": r.get("section") or r.get("source_reference") or "LM(PC) Rules, 2011",
+                    "description": r.get("description") or r.get("title") or "Statutory requirement",
+                    "applicability_condition": "always",
+                    "field_key": str(field_k or "general"),
+                    "test_logic": str(vlogic.get("type", "not_empty") if isinstance(vlogic, dict) else "not_empty"),
+                    "severity": str(r.get("severity", "medium")).lower(),
+                })
+            return [r for r in result if r.get("code")]
+        except Exception as e:
+            logger.warning(f"Could not load bundled legal_rules.json: {e}")
+
     for _ in range(5):
         target = current / "legal-data" / "processed" / "legal_rules.json"
         if target.exists():

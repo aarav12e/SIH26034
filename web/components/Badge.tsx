@@ -84,14 +84,14 @@ export default function Badge({ value }: { value?: string | null }) {
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border capitalize transition-all",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border capitalize whitespace-nowrap shrink-0 transition-all",
         style.bg,
         style.text,
         style.border
       )}
     >
-      <span className={clsx("h-1.5 w-1.5 rounded-full", style.dot)} />
-      {label}
+      <span className={clsx("h-1.5 w-1.5 rounded-full shrink-0", style.dot)} />
+      <span>{label}</span>
     </span>
   );
 }

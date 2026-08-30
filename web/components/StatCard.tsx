@@ -17,33 +17,33 @@ export default function StatCard({
   const STYLES: Record<string, { bg: string; iconBg: string; text: string; border: string }> = {
     default: {
       bg: "bg-white",
-      iconBg: "bg-brand-50 text-brand-600 border border-brand-100",
+      iconBg: "bg-forest-50 text-forest-850 border border-forest-200",
       text: "text-slate-900",
-      border: "border-slate-200/80 hover:border-brand-300",
+      border: "border-slate-200/90 hover:border-forest-400 shadow-sm",
     },
     good: {
       bg: "bg-white",
-      iconBg: "bg-emerald-50 text-emerald-600 border border-emerald-100",
-      text: "text-emerald-700",
-      border: "border-slate-200/80 hover:border-emerald-300",
+      iconBg: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+      text: "text-emerald-800",
+      border: "border-slate-200/90 hover:border-emerald-400 shadow-sm",
     },
     bad: {
       bg: "bg-white",
-      iconBg: "bg-rose-50 text-rose-600 border border-rose-100",
-      text: "text-rose-700",
-      border: "border-slate-200/80 hover:border-rose-300",
+      iconBg: "bg-rose-50 text-rose-700 border border-rose-200",
+      text: "text-rose-800",
+      border: "border-slate-200/90 hover:border-rose-400 shadow-sm",
     },
     warn: {
       bg: "bg-white",
-      iconBg: "bg-amber-50 text-amber-600 border border-amber-100",
-      text: "text-amber-700",
-      border: "border-slate-200/80 hover:border-amber-300",
+      iconBg: "bg-amber-50 text-amber-700 border border-amber-200",
+      text: "text-amber-800",
+      border: "border-slate-200/90 hover:border-amber-400 shadow-sm",
     },
     info: {
       bg: "bg-white",
-      iconBg: "bg-sky-50 text-sky-600 border border-sky-100",
-      text: "text-sky-700",
-      border: "border-slate-200/80 hover:border-sky-300",
+      iconBg: "bg-forest-50 text-forest-700 border border-forest-200",
+      text: "text-forest-800",
+      border: "border-slate-200/90 hover:border-forest-400 shadow-sm",
     },
   };
 

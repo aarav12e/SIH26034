@@ -13,6 +13,7 @@ from app.core.security import get_current_user, require_role
 from app.core.storage import save_upload_file
 from app.services.ocr_service import ocr_service
 from app.services.compliance_service import compliance_service
+from app.services.llm_service import llm_service
 from app.rules.seed_rules import seed_default_rule_version
 from app.core.cache import cache_engine
 
@@ -87,6 +88,23 @@ def list_inspections(
         )
 
     return q.order_by(models.Inspection.created_at.desc()).offset(skip).limit(limit).all()
+
+
+@router.post("/quick-scan")
+async def quick_scan_commodity(
+    file: UploadFile = File(...),
+):
+    """Instant AI Legal Metrology packaging scanner.
+    Analyzes an uploaded photo or webcam frame against Rule 6 of the Legal Metrology (PC) Rules, 2011.
+    Rejects non-commodity images (e.g., animals, scenery, random objects) and extracts authentic declarations.
+    """
+    contents = await file.read()
+    if not contents:
+        raise HTTPException(status_code=400, detail="Empty image file provided")
+
+    mime = file.content_type or "image/jpeg"
+    result = llm_service.audit_packaged_commodity(contents, mime)
+    return result
 
 
 @router.get("/{inspection_id}", response_model=schemas.InspectionDetailOut)

@@ -26,7 +26,7 @@ api.interceptors.response.use(
     if (typeof window !== "undefined" && err?.response?.status === 401) {
       localStorage.removeItem("lm_token");
       localStorage.removeItem("lm_user");
-      window.location.href = "/login";
+      window.location.href = "/";
     }
     return Promise.reject(err);
   }
@@ -163,4 +163,34 @@ export function reportPdfUrl(inspectionId: string) {
 
 export function reportDocxUrl(inspectionId: string) {
   return `${API_BASE_URL}/reports/${inspectionId}/docx`;
+}
+
+export interface QuickScanField {
+  label: string;
+  value: string;
+  rule: string;
+  valid: boolean;
+  explanation?: string;
+}
+
+export interface QuickScanResult {
+  is_packaged_commodity: boolean;
+  detected_subject: string;
+  status: "COMPLIANT" | "NON_COMPLIANT" | "INVALID_LABEL";
+  summary: string;
+  commodity_name?: string;
+  fields: QuickScanField[];
+  raw_text_excerpt?: string;
+}
+
+export async function quickScanCommodity(fileOrBlob: File | Blob, filename = "capture.jpg"): Promise<QuickScanResult> {
+  const formData = new FormData();
+  formData.append("file", fileOrBlob, filename);
+
+  const { data } = await api.post<QuickScanResult>("/inspections/quick-scan", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  return data;
 }

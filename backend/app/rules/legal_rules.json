@@ -1,0 +1,1784 @@
+[
+  {
+    "id": "RULE-LMA-09-11-1-D",
+    "rule_code": "LMA_09_S_11_1_D",
+    "rule_number": "11(1)(d)",
+    "section": "Prohibition of quotation, etc., otherwise than in terms of standard units of weight, measure or numeration",
+    "title": "Net quantity declaration for pre-packaged commodities in standard units",
+    "description": "No person shall indicate the net quantity of a pre-packaged commodity otherwise than in accordance with the standard unit of weight, measure or numeration.",
+    "category": "quantity",
+    "requirement_type": "format",
+    "severity": "HIGH",
+    "source_document_id": "DOC-ACT-2009",
+    "source_reference": "Legal Metrology Act, 2009, Section 11(1)(d)",
+    "verification_status": "human_verified",
+    "effective_from": null,
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "enum_whitelist",
+      "expression": null
+    },
+    "notes": "Ensures that net quantity declared on pre-packaged commodities uses recognized standard units (metric system as per Section 4). Specific units and formats would be prescribed in rules."
+  },
+  {
+    "id": "RULE-LMA-09-18-1",
+    "rule_code": "LMA_09_S_18_1",
+    "rule_number": "18(1)",
+    "section": "Declarations on pre-packaged commodities",
+    "title": "Mandatory standard quantities and declarations for pre-packaged commodities",
+    "description": "No person shall manufacture, pack, sell, import, distribute, deliver, offer, expose or possess for sale any pre-packaged commodity unless such package is in such standard quantities or number and bears thereon such declarations and particulars in such manner as may be prescribed.",
+    "category": "declaration",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-ACT-2009",
+    "source_reference": "Legal Metrology Act, 2009, Section 18(1)",
+    "verification_status": "human_verified",
+    "effective_from": null,
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "presence_and_length",
+      "expression": null
+    },
+    "notes": "This is the fundamental requirement for all pre-packaged commodities to adhere to prescribed standard quantities/numbers and to carry all necessary declarations. Specific details are outlined in the Legal Metrology (Packaged Commodities) Rules."
+  },
+  {
+    "id": "RULE-LMA-09-18-2",
+    "rule_code": "LMA_09_S_18_2",
+    "rule_number": "18(2)",
+    "section": "Declarations on pre-packaged commodities - Advertisement of retail sale price",
+    "title": "Net quantity/number declaration in advertisements mentioning retail sale price",
+    "description": "Any advertisement mentioning the retail sale price of a pre-packaged commodity shall contain a declaration as to the net quantity or number of the commodity contained in the package in such form and manner as may be prescribed.",
+    "category": "declaration",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-ACT-2009",
+    "source_reference": "Legal Metrology Act, 2009, Section 18(2)",
+    "verification_status": "human_verified",
+    "effective_from": null,
+    "effective_to": null,
+    "parameters": {
+      "field_key": "mrp"
+    },
+    "validation_logic": {
+      "type": "cross_field",
+      "expression": null
+    },
+    "notes": "When advertising a pre-packaged commodity and its retail sale price, the advertisement must also clearly state the net quantity or number of the commodity."
+  },
+  {
+    "id": "RULE-LMA-09-36-1",
+    "rule_code": "LMA_09_S_36_1",
+    "rule_number": "36(1)",
+    "section": "Penalty for selling, etc., of non-standard packages",
+    "title": "Pre-packaged commodities must conform to declarations on package",
+    "description": "Every pre-packaged commodity manufactured, packed, imported, sold, distributed, delivered or otherwise transferred, offered, exposed or possessed for sale shall conform to the declarations on the package as provided in this Act.",
+    "category": "declaration",
+    "requirement_type": "semantic",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-ACT-2009",
+    "source_reference": "Legal Metrology Act, 2009, Section 36(1)",
+    "verification_status": "human_verified",
+    "effective_from": null,
+    "effective_to": null,
+    "parameters": {
+      "field_key": null
+    },
+    "validation_logic": {
+      "type": "manual_review",
+      "expression": null
+    },
+    "notes": "This rule ensures that all declarations present on a pre-packaged commodity are accurate and fully compliant with the provisions of the Act and any associated rules."
+  },
+  {
+    "id": "RULE-LMA-09-36-2",
+    "rule_code": "LMA_09_S_36_2",
+    "rule_number": "36(2)",
+    "section": "Penalty for selling, etc., of non-standard packages - Error in net quantity",
+    "title": "Net quantity error in pre-packaged commodities must be within prescribed limits",
+    "description": "No pre-packaged commodity shall be manufactured, packed or imported with an error in net quantity exceeding what may be prescribed.",
+    "category": "quantity",
+    "requirement_type": "measurement",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-ACT-2009",
+    "source_reference": "Legal Metrology Act, 2009, Section 36(2)",
+    "verification_status": "human_verified",
+    "effective_from": null,
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "measurement_threshold",
+      "expression": null
+    },
+    "notes": "Mandates that the actual net quantity of a pre-packaged commodity must be within the permissible error (tolerance) limits defined in the prescribed rules."
+  },
+  {
+    "id": "RULE-LMA-04",
+    "rule_code": "METRIC_SYSTEM_MANDATORY",
+    "rule_number": "4",
+    "section": "Units of weights and measures to be based on metric system",
+    "title": "Use of metric system for weights and measures",
+    "description": "Every unit of weight or measure shall be in accordance with the metric system based on the international system of units.",
+    "category": "declaration",
+    "requirement_type": "format",
+    "severity": "HIGH",
+    "source_document_id": "DOC-ACT-2009-2",
+    "source_reference": "Legal Metrology Act, 2009, Section 4",
+    "verification_status": "human_verified",
+    "effective_from": "2011-03-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "enum_whitelist",
+      "expression": "Units must conform to the metric system (International System of Units - SI)."
+    },
+    "notes": "This is a fundamental requirement applicable to all weights, measures, and numerations, including those declared on pre-packaged commodities."
+  },
+  {
+    "id": "RULE-LMA-11-1-D",
+    "rule_code": "NET_QUANTITY_STANDARD_UNITS",
+    "rule_number": "11(1)(d)",
+    "section": "Prohibition of quotation, etc., otherwise than in terms of standard units of weight, measure or numeration",
+    "title": "Net quantity of pre-packaged commodity must be in standard units",
+    "description": "No person shall, in relation to any goods, things or service, indicate the net quantity of a pre-packaged commodity otherwise than in accordance with the standard unit of weight, measure or numeration.",
+    "category": "quantity",
+    "requirement_type": "format",
+    "severity": "HIGH",
+    "source_document_id": "DOC-ACT-2009-2",
+    "source_reference": "Legal Metrology Act, 2009, Section 11(1)(d)",
+    "verification_status": "human_verified",
+    "effective_from": "2011-03-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "Value must be expressed in standard metric units (e.g., kg, g, L, mL, m, cm, numbers)."
+    },
+    "notes": "Ensures that the declared net quantity on pre-packaged commodities uses recognized standard units."
+  },
+  {
+    "id": "RULE-LMA-18-1",
+    "rule_code": "PREPACKAGED_COMMODITY_DECLARATIONS",
+    "rule_number": "18(1)",
+    "section": "Declarations on pre-packaged commodities",
+    "title": "Mandatory declarations on pre-packaged commodities",
+    "description": "No person shall manufacture, pack, sell, import, distribute, deliver, offer, expose or possess for sale any pre-packaged commodity unless such package is in such standard quantities or number and bears thereon such declarations and particulars in such manner as may be prescribed.",
+    "category": "declaration",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-ACT-2009-2",
+    "source_reference": "Legal Metrology Act, 2009, Section 18(1)",
+    "verification_status": "human_verified",
+    "effective_from": "2011-03-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "manual_review",
+      "expression": "Specific declarations, particulars, and standard quantities are to be prescribed by rules (e.g., Legal Metrology (Packaged Commodities) Rules, 2011)."
+    },
+    "notes": "This is a foundational requirement for all pre-packaged commodities, mandating adherence to prescribed standard quantities and declaration formats."
+  },
+  {
+    "id": "RULE-LMA-18-2",
+    "rule_code": "ADVERTISEMENT_NET_QUANTITY_DECLARATION",
+    "rule_number": "18(2)",
+    "section": "Declarations on pre-packaged commodities (Advertisement)",
+    "title": "Net quantity declaration in advertisements",
+    "description": "Any advertisement mentioning the retail sale price of a pre-packaged commodity shall contain a declaration as to the net quantity or number of the commodity contained in the package in such form and manner as may be prescribed.",
+    "category": "declaration",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-ACT-2009-2",
+    "source_reference": "Legal Metrology Act, 2009, Section 18(2)",
+    "verification_status": "human_verified",
+    "effective_from": "2011-03-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "not_empty",
+      "expression": null
+    },
+    "notes": "When advertising pre-packaged commodities with retail prices, the net quantity must also be declared clearly, as per prescribed formats."
+  },
+  {
+    "id": "RULE-LMA-36-1-DECLARATION_CONFORMITY",
+    "rule_code": "PREPACKAGED_COMMODITY_DECLARATION_CONFORMITY",
+    "rule_number": "36(1)",
+    "section": "Penalty for selling, etc., of non-standard packages",
+    "title": "Pre-packaged commodities must conform to package declarations",
+    "description": "Any pre-packaged commodity manufactured, packed, imported, sold, distributed, delivered, offered, exposed, or possessed for sale must conform to the declarations on the package as provided in this Act.",
+    "category": "declaration",
+    "requirement_type": "semantic",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-ACT-2009-2",
+    "source_reference": "Legal Metrology Act, 2009, Section 36(1)",
+    "verification_status": "human_verified",
+    "effective_from": "2011-03-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "manual_review",
+      "expression": "The actual characteristics and contents of the commodity must truthfully reflect the information declared on its package."
+    },
+    "notes": "This section establishes the offense for non-conformity, reinforcing the mandatory declaration requirements of Section 18(1)."
+  },
+  {
+    "id": "RULE-LMA-36-2-NET_QUANTITY_ACCURACY",
+    "rule_code": "PREPACKAGED_COMMODITY_NET_QUANTITY_ACCURACY",
+    "rule_number": "36(2)",
+    "section": "Penalty for selling, etc., of non-standard packages (Net Quantity Error)",
+    "title": "Prohibition of error in net quantity for pre-packaged commodities",
+    "description": "No person shall manufacture, pack, or import any pre-packaged commodity with an error in net quantity as may be prescribed.",
+    "category": "quantity",
+    "requirement_type": "measurement",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-ACT-2009-2",
+    "source_reference": "Legal Metrology Act, 2009, Section 36(2)",
+    "verification_status": "human_verified",
+    "effective_from": "2011-03-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "measurement_threshold",
+      "expression": "The actual net quantity must be within the permissible error margins of the declared quantity, as specified by prescribed rules (e.g., Legal Metrology (Packaged Commodities) Rules, 2011)."
+    },
+    "notes": "This rule mandates accuracy of the net content of pre-packaged goods. Specific permissible errors are defined in associated rules."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2011-10-12-6",
+    "rule_code": "LMPC_RULE_12_6_QUANTITY_DECLARATION_CLARITY",
+    "rule_number": "12(6)",
+    "section": "Rule 12(6) — Declaration of quantity",
+    "title": "Prohibition of misleading quantity declarations",
+    "description": "The declaration of the quantity under these rules shall not contain any word or expression, of any sort whatsoever, which tends to create or is likely to create an exaggerated, misleading or inadequate expression as to the quantity of the commodity contained in the package.",
+    "category": "quantity",
+    "requirement_type": "semantic",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2011-10",
+    "source_reference": "Legal Metrology (Packaged Commodities) Third Amendment Rules, 2011, Section 2(c)",
+    "verification_status": "human_verified",
+    "effective_from": "2012-07-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "semantic_review",
+      "expression": null
+    },
+    "notes": "Inspectors must verify that quantity declarations are clear, accurate, and do not use terms that could inflate the perceived amount or mislead consumers about the actual quantity of the commodity."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2011-10-19-7",
+    "rule_code": "LMPC_RULE_19_7_DECLARATION_LOCATION",
+    "rule_number": "19(7)",
+    "section": "Rule 19(7) — Mandatory declarations on packages",
+    "title": "Ensuring mandatory declarations at factory/depot level",
+    "description": "The requirement of mandatory declarations on packages shall be ensured either at the factory level and at the depot of the factory.",
+    "category": "declaration",
+    "requirement_type": "placement",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2011-10",
+    "source_reference": "Legal Metrology (Packaged Commodities) Third Amendment Rules, 2011, Section 2(d)",
+    "verification_status": "human_verified",
+    "effective_from": "2012-07-01",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": {
+      "type": "manual_review",
+      "expression": null
+    },
+    "notes": "This rule clarifies that mandatory declarations must be applied to packages either at the manufacturing factory itself or at its designated depot before distribution. Inspectors should check the point of declaration for compliance."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2011-10-19-8",
+    "rule_code": "LMPC_RULE_19_8_NON_COMPLIANCE_ACTION",
+    "rule_number": "19(8)",
+    "section": "Rule 19(8) — Action for non-compliance",
+    "title": "Procedure for non-compliance of Rule 19",
+    "description": "For non-compliance of the provisions of this rule, action may be taken after seizing five representative samples of the packages as evidence and the rest of the packages may be released only after compliance is completed by the manufacturer or the packer, as the case may be.",
+    "category": "other",
+    "requirement_type": "manual_review",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2011-10",
+    "source_reference": "Legal Metrology (Packaged Commodities) Third Amendment Rules, 2011, Section 2(e)",
+    "verification_status": "human_verified",
+    "effective_from": "2012-07-01",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": {
+      "type": "manual_review",
+      "expression": null
+    },
+    "notes": "This rule provides guidance to enforcement officers on the procedure to follow in cases of non-compliance with Rule 19. It permits the seizure of representative samples for evidence while allowing the remaining stock to be released upon rectification of non-compliance."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2011-10-FOURTH_SCHEDULE_15",
+    "rule_code": "LMPC_RULE_FOURTH_SCHEDULE_15_UNIT_OF_MEASUREMENT",
+    "rule_number": "Fourth Schedule, S.N. 15, Col 3",
+    "section": "Fourth Schedule, Serial Number 15, Column 3 — Unit of measurement",
+    "title": "Unit of measurement for Serial Number 15 in Fourth Schedule changed to 'weight'",
+    "description": "For the entry in column 3 against serial number 15 in the Fourth Schedule, the unit of measurement 'volume' shall be substituted with 'weight'.",
+    "category": "quantity",
+    "requirement_type": "measurement",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2011-10",
+    "source_reference": "Legal Metrology (Packaged Commodities) Third Amendment Rules, 2011, Section 2(g)",
+    "verification_status": "human_verified",
+    "effective_from": "2012-07-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "enum_whitelist",
+      "expression": "unit_of_measurement(net_quantity) == 'weight' if commodity is listed under SN 15 of Fourth Schedule"
+    },
+    "notes": "For commodities falling under Serial Number 15 of the Fourth Schedule, the net quantity must be declared in terms of weight (e.g., grams, kilograms) and not volume (e.g., milliliters, liters)."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2016-09-05-1-PROV",
+    "rule_code": "LMPC_AMEND_2016_RULE_05_1_PROVISO_STANDARD_QTY",
+    "rule_number": "5(1)",
+    "section": "Rule 5(1) — Standard Quantity of Essential Commodities",
+    "title": "Standard Quantity of Essential Commodities",
+    "description": "If the Competent Authority under the Essential Commodities Act, 1955 (10 of 1955) has fixed and notified the standard quantity of any essential commodity, the standard quantity of such essential commodities as fixed and notified shall prevail.",
+    "category": "quantity",
+    "requirement_type": "semantic",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2016-09",
+    "source_reference": "Legal Metrology (Packaged Commodities) (Amendment) Rules, 2016, Rule 2(a) amending LMPC Rules 2011 Rule 5(1)",
+    "verification_status": "human_verified",
+    "effective_from": "2016-09-07",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "manual_review",
+      "expression": null
+    },
+    "notes": "This rule establishes precedence for standard quantities of essential commodities set by the Competent Authority under the Essential Commodities Act, 1955, over general LMPC rules."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2016-09-06-1-E-PROV",
+    "rule_code": "LMPC_AMEND_2016_RULE_06_1_E_PROVISO_RSP",
+    "rule_number": "6(1)(e)",
+    "section": "Rule 6(1)(e) — Retail Sale Price of Essential Commodities",
+    "title": "Retail Sale Price of Essential Commodities",
+    "description": "If the retail sale price of any essential commodity is fixed and notified by the Competent Authority under the Essential Commodities Act, 1955, the same shall apply.",
+    "category": "mrp",
+    "requirement_type": "semantic",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2016-09",
+    "source_reference": "Legal Metrology (Packaged Commodities) (Amendment) Rules, 2016, Rule 2(b) amending LMPC Rules 2011 Rule 6(1)(e)",
+    "verification_status": "human_verified",
+    "effective_from": "2016-09-07",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "mrp"
+    },
+    "validation_logic": {
+      "type": "manual_review",
+      "expression": null
+    },
+    "notes": "This rule establishes precedence for the retail sale price of essential commodities set by the Competent Authority under the Essential Commodities Act, 1955, over general LMPC rules for MRP declaration."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-3-A",
+    "rule_code": "LMPC_RULES_3_A_B_C_EXEMPTION",
+    "rule_number": "3",
+    "section": "Application of Chapter - Exemptions",
+    "title": "Exemptions for bulk and institutional packages",
+    "description": "The provisions of this chapter shall not apply to (a) packages of commodities containing quantity of more than 25 kilogram or 25 litre; (b) cement, fertilizer and agricultural farm produce sold in bags above 50 kilogram; and (c) packaged commodities meant for industrial consumers or institutional consumers.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Rule 3 of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "manual_review",
+      "expression": null
+    },
+    "notes": "These categories of packages are exempt from the general declaration requirements of the chapter."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-6-1-AA",
+    "rule_code": "LMPC_RULES_6_1_AA_COUNTRY_ORIGIN",
+    "rule_number": "6(1)(aa)",
+    "section": "Declarations on packages - Country of Origin",
+    "title": "Declaration of Country of Origin for imported products",
+    "description": "The name of the country of origin or manufacture or assembly in case of imported products shall be mentioned on the package.",
+    "category": "country_of_origin",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Rule 6(1)(aa) of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "country_of_origin"
+    },
+    "validation_logic": {
+      "type": "not_empty",
+      "expression": null
+    },
+    "notes": "This applies specifically to imported goods. The origin could be where it's manufactured or assembled."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-6-1-DA",
+    "rule_code": "LMPC_RULES_6_1_DA_BEST_BEFORE_USE_BY",
+    "rule_number": "6(1)(da)",
+    "section": "Declarations on packages - Best Before / Use By Date",
+    "title": "Declaration of Best Before or Use By Date for perishable commodities",
+    "description": "If a package contains a commodity which may become unfit for human consumption after a period of time, the ‘best before or use by the date, month and year’ shall also be mentioned on the label. Provided that nothing in this clause shall apply if a provision in this regard is made in any other law. Explanation.- 1. For the purposes of this sub-rule, (a) the expression “best before” means the date which signifies the end of the period under any stated storage conditions during which the product shall remain fully marketable and shall retain any specific qualities for which tacit or express claims have been made and beyond the date commodity may still be safe for consumption; (b) the expression “Use by Date” means the date which signifies the end of the estimated period under any stated storage conditions after which the product shall not have the quality attributes normally expected by the consumers and after this date, the commodity should not be regarded as marketable.’",
+    "category": "date",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Rule 6(1)(da) of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "best_before_date"
+    },
+    "validation_logic": {
+      "type": "not_empty",
+      "expression": null
+    },
+    "notes": "Crucial for perishable items. The definitions of 'best before' and 'use by date' clarify their meanings and implications for marketability and safety. This provision defers to other laws if they exist for such declarations."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-6-1-E-MRP",
+    "rule_code": "LMPC_RULES_6_1_E_MRP_FORMAT",
+    "rule_number": "6(1)(e)",
+    "section": "Declarations on packages - Retail Sale Price",
+    "title": "MRP declaration must be inclusive of all taxes and rounded",
+    "description": "The retail sale price of the package shall clearly indicate that it is the maximum retail price inclusive of all taxes and the price in rupees and paise be rounded off to the nearest rupee or 50 paise. Illustrations.- for declaration of retail sale price: (a) Maximum or Max. retail price Rs. or xx.xx (inclusive of all taxes), or (b) Maximum or Max. retail price Rs. or xx.xx inclusive of all taxes, or (c) MRP Rs. or xx.xx incl. of all taxes, or (d) MRP Rs. or xx.xx (incl. of all taxes):",
+    "category": "mrp",
+    "requirement_type": "format",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Rule 6(1)(e) of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "mrp"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "^(Maximum|Max\\.) retail price Rs\\. \\d+(\\.\\d{2})? \\(inclusive of all taxes\\)$|^MRP Rs\\. \\d+(\\.\\d{2})? (incl\\. of all taxes)$"
+    },
+    "notes": "Ensures transparency and consistency in MRP declarations, explicitly stating that it must include all taxes and be rounded appropriately. Provides acceptable formats."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-6-10-ECOMMERCE",
+    "rule_code": "LMPC_RULES_6_10_ECOMMERCE",
+    "rule_number": "6(10)",
+    "section": "E-commerce declarations",
+    "title": "Mandatory declarations for e-commerce transactions",
+    "description": "An E-Commerce entity shall ensure that the mandatory declarations as specified in sub-rule (1), except the month and year in which the commodity is manufactured or packed, shall be displayed on the digital and electronic network used for e-commerce transactions. Provided that in case of market place model of e-commerce, responsibility of the correctness of declarations shall lie with the manufacturer or seller or dealer or importer if, (a) the function of the e-commerce entity is limited to providing access to a communication system over which information made available by the manufacturer or seller or dealer or importer is transmitted or temporarily stored or hosted; or (b) the entity does not- (i) initiate the transmission; (ii) select the receiver of the transmission; and (iii) select or modify the information contained in the transmission; (c) the entity observes due diligence while discharging its duty as an intermediary under the Information Technology Act, 2000 and also observes such other guidelines as the Central Government may prescribe in this behalf: Provided further that there shall not be any protection to the market place e-commerce entity if, (a) the entity has conspired or abetted or aided or induced, whether by threats or promise of otherwise in the commission of the unlawful act; (b) upon receiving actual knowledge, or on being notified by the appropriate Government or its agency that any information, data or communication link residing in or connected to a computer resource controlled by the entity is being used to commit the unlawful act, the entity fails to expeditiously remove or disable access to that material on that resource without vitiating the evidence in any manner. Explanation.- For the removal of doubts it is hereby clarified that the provision of this sub -rule shall not provide exemption from the declarations required to be made under these rules on pre-packaged commodities delivered to the consumers.",
+    "category": "ecommerce",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Rule 6(10) of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "cross_field",
+      "expression": "Ensure all mandatory declarations (except month/year of manufacture/packing) from Rule 6(1) are displayed on the e-commerce platform for each product listing. Responsibility for correctness depends on the model as per the rule."
+    },
+    "notes": "E-commerce entities are mandated to display most package declarations online. Specific conditions determine liability for accuracy in a marketplace model. This rule does not exempt physical packages from having declarations."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-7-2-TABLE1",
+    "rule_code": "LMPC_RULES_7_2_HEIGHT_TABLE1",
+    "rule_number": "7(2) and Table-I",
+    "section": "Declarations - Size of letters and numerals",
+    "title": "Minimum height of numerals and letters based on Principal Display Panel area",
+    "description": "The height of any numeral and letter in the declaration required under these rules shall be as per Table-I. Table-I: (1) A < 50 sq cm: Min height 1.0mm (printed), 1.5mm (molded). (2) 50 <= A < 100 sq cm: Min height 1.5mm (printed), 3.0mm (molded). (3) 100 <= A < 500 sq cm: Min height 2.5mm (printed), 4.0mm (molded). (4) 500 <= A < 2500 sq cm: Min height 4.0mm (printed), 6.0mm (molded). (5) 2500 <= A: Min height 6.0mm (printed), 6.0mm (molded). (Where A is the area of Principal display panel).",
+    "category": "font_size",
+    "requirement_type": "measurement",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Rule 7(2) and Table-I of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "measurement_threshold",
+      "expression": "Based on the principal display panel area (A), verify that printed/molded text height meets Table-I minimums."
+    },
+    "notes": "Ensures readability of mandatory declarations by setting minimum height requirements for text based on the size of the package's display panel."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-7-3-WIDTH",
+    "rule_code": "LMPC_RULES_7_3_WIDTH",
+    "rule_number": "7(3)",
+    "section": "Declarations - Size of letters and numerals",
+    "title": "Minimum width of numerals and letters",
+    "description": "The width of the letter or numeral shall not be less than one third of its height, except in the case of numeral '1' and letters (i), (I) and (l).",
+    "category": "font_size",
+    "requirement_type": "measurement",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Rule 7(3) of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "measurement_threshold",
+      "expression": "For all letters/numerals (except '1', 'i', 'I', 'l'), width must be >= 1/3 of height."
+    },
+    "notes": "Complements height requirements to ensure overall readability by preventing overly condensed text."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-7-4-PDP_AREA",
+    "rule_code": "LMPC_RULES_7_4_PDP_AREA_DETERMINATION",
+    "rule_number": "7(4)",
+    "section": "Declarations - Size of letters and numerals",
+    "title": "Method for determining Principal Display Panel area",
+    "description": "The area not including the top, bottom, flange at top and bottom of cans, and shoulders and neck of bottle and jars shall be determined in the following manner: (a) rectangular package: product of height multiplied by width of that side (if one side is PDP). (b) cylindrical or nearly cylindrical package: 40 per cent. of the product of the height of the package multiplied by the circumference; (c) any other shaped package: 40 per cent. of the total surface of the package, or an area considered to be a principal display panel of the package.",
+    "category": "display",
+    "requirement_type": "measurement",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Rule 7(4) of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "manual_review",
+      "expression": "Calculate the Principal Display Panel area (A) as per these definitions to apply Rule 7(2)."
+    },
+    "notes": "Provides the methodology for calculating 'A' (Area of Principal Display Panel) used in Table-I for determining minimum font sizes."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-9-3-PROVISO",
+    "rule_code": "LMPC_RULES_9_3_INNER_PACKAGE_EXEMPTION",
+    "rule_number": "9(3) Proviso",
+    "section": "Declaration on multi-piece packages - Inner package exemption",
+    "title": "Exemption from declarations on inner package",
+    "description": "No such declarations on the inner package is required, if the outer package contains all declarations required under these rules.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Proviso to Rule 9(3) of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "manual_review",
+      "expression": null
+    },
+    "notes": "This rule clarifies that inner packages within a multi-piece package do not need individual declarations if the outermost package displays all necessary information."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-10-1-EXPLANATION1",
+    "rule_code": "LMPC_RULES_10_1_COMPLETE_ADDRESS",
+    "rule_number": "10(1) Explanation 1",
+    "section": "Name and address of manufacturer - Definition of complete address",
+    "title": "Definition of 'complete address' for manufacturer/packer/importer",
+    "description": "In this sub-rule, 'complete address' means, the postal address at which the factory is situated or company or firm is registered, and, in any other case, the name of the street, number (if any) assigned to the premises of the manufacturer or packer or importer and the name of the city and State where the business is carried on by the manufacturer or packer or importer and the Postal Index Number [PIN] Code so that a consumer can identify and locate the manufacturer or packer or importer, as the case may be.",
+    "category": "manufacturer",
+    "requirement_type": "format",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Explanation 1 to Rule 10(1) of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "manufacturer_name_address"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "Address should include street name, number (if any), city, state, and PIN code, or registered/factory address, sufficient for identification and location."
+    },
+    "notes": "Provides a clear definition for what constitutes a 'complete address' ensuring consumers can identify and locate the responsible entity."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-18-2A-NO_DIFFERENT_MRP",
+    "rule_code": "LMPC_RULES_18_2A_NO_DIFFERENT_MRP",
+    "rule_number": "18(2A)",
+    "section": "Retail sale - Prohibition of different maximum retail prices",
+    "title": "Prohibition on declaring different MRPs for identical commodities",
+    "description": "Unless otherwise specifically provided under any other law, no manufacturer or packer or importer shall declare different maximum retail prices on an identical pre-packaged commodity by adopting restrictive trade practices or unfair trade practices as defined under clause (c) of sub-section (1) of section 2 of the Consumer Protection Act, 1986 (68 of 1986).",
+    "category": "mrp",
+    "requirement_type": "semantic",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Rule 18(2A) of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "mrp"
+    },
+    "validation_logic": {
+      "type": "cross_field",
+      "expression": "Identical pre-packaged commodities (same product, quantity, etc.) must not have different MRPs unless explicitly allowed by law, preventing restrictive/unfair trade practices."
+    },
+    "notes": "This is a significant consumer protection measure preventing manufacturers/packers/importers from charging varying prices for the same product based on location or sales channel, by declaring different MRPs."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2017-06-13-STANDARD_QUANTITIES",
+    "rule_code": "LMPC_RULES_13_STANDARD_QUANTITIES",
+    "rule_number": "13",
+    "section": "Second Schedule - Standard Quantities",
+    "title": "Mandatory standard quantities for certain specified commodities",
+    "description": "In the said rules, in the Second Schedule, in column (3), against serial number 10, after figures and letter, “500g”, the figures and letters “550 g, 600 g, 650 g” and after figures and letters, “500ml”, the figures and letters “550 ml, 600 ml, 650 ml” shall respectively, be inserted.",
+    "category": "quantity",
+    "requirement_type": "value",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2017-06",
+    "source_reference": "Rule 13 of Legal Metrology (Packaged Commodities) Amendment Rules, 2017",
+    "verification_status": "human_verified",
+    "effective_from": "2018-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "enum_whitelist",
+      "expression": "For commodities covered by Serial No. 10 of the Second Schedule, net quantities of 550g, 600g, 650g, 550ml, 600ml, 650ml are now prescribed standard quantities, in addition to existing ones. The exact list for S.No. 10 must be referred from the Second Schedule of LMPC Rules 2011."
+    },
+    "notes": "This amendment expands the list of standard quantities for certain commodities, meaning products must be packaged in these specific quantities if they fall under the specified category in the Second Schedule."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-02",
+    "rule_code": "LMPC_RULE_2_AA_CONSUMER_DEF_UPDATE",
+    "rule_number": "2(aa)",
+    "section": "Definition of Consumer (Reference Update)",
+    "title": "Update to 'Consumer' Definition Reference",
+    "description": "Substitutes the reference to 'clause (d) of sub-section (1) of section 2 of the Consumer Protection Act, 1986 (68 of 1986)' with 'clause (7) of section 2 of the Consumer Protection Act, 2019 (35 of 2019)' within the definition of 'consumer' in the Legal Metrology (Packaged Commodities) Rules, 2011.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 2",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": null,
+    "notes": "This amendment updates the statutory reference for the definition of 'consumer' to align with the Consumer Protection Act, 2019."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-03",
+    "rule_code": "LMPC_RULE_4_2_PROMOTIONAL_OFFER",
+    "rule_number": "4(2)",
+    "section": "Compliance for Packages in Promotional Offers",
+    "title": "Mandatory Declarations for Promotional Grouped Packages",
+    "description": "When one or more packages intended for retail sale are grouped together for being sold as a retail package on a promotional offer, every individual package within that group shall comply with all provisions of rule 6 (mandatory declarations) of the Legal Metrology (Packaged Commodities) Rules, 2011.",
+    "category": "declaration",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 3",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": {
+      "type": "cross_field",
+      "expression": "if package_is_part_of_promotional_group then each_sub_package_complies_with_rule_6"
+    },
+    "notes": "This rule ensures transparency for consumers by mandating that even individual items sold as part of a multi-pack or promotional bundle must carry all necessary declarations, preventing confusion if they are separated or for comparing individual unit prices."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-05-II",
+    "rule_code": "LMPC_RULE_6_1_E_MRP_CURRENCY",
+    "rule_number": "6(1)(e)",
+    "section": "Declaration of Maximum Retail Price (MRP)",
+    "title": "MRP Declaration Format: Indian Currency",
+    "description": "The declaration of Maximum Retail Price (MRP) shall explicitly state 'in Indian currency:' replacing the previous detailed phrasing that included 'price in rupees and paisa' and 'MRP Rs. ₹ xx.xx (inclusive of all taxes):'.",
+    "category": "mrp",
+    "requirement_type": "format",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 5(ii)",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "mrp"
+    },
+    "validation_logic": {
+      "type": "presence",
+      "expression": "label_contains_phrase('in Indian currency:') alongside MRP"
+    },
+    "notes": "This amendment simplifies the mandatory text for MRP declaration, requiring a clear statement that the price is in Indian currency. It is understood that MRP must still be inclusive of all taxes."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-05-III-I",
+    "rule_code": "LMPC_RULE_6_11_I_UNIT_PRICE_GRAM",
+    "rule_number": "6(11)(i)",
+    "section": "Unit Sale Price for Commodities less than one kilogram",
+    "title": "Unit Sale Price Declaration (<1kg)",
+    "description": "For pre-packaged commodities with a net quantity of less than one kilogram, the unit sale price shall be declared as 'Rs.__ per g'.",
+    "category": "mrp",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 5(iii)",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "unit_sale_price",
+      "unit": "g",
+      "threshold": "1kg",
+      "comparison": "less_than"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "^Rs\\.\\s*\\d+(\\.\\d{1,2})?\\s*per\\s*g$"
+    },
+    "notes": "This rule mandates the declaration of unit price in grams for lighter packaged goods, enabling consumers to compare costs across different package sizes effectively."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-05-III-II",
+    "rule_code": "LMPC_RULE_6_11_II_UNIT_PRICE_KILOGRAM",
+    "rule_number": "6(11)(ii)",
+    "section": "Unit Sale Price for Commodities more or equal to one kilogram",
+    "title": "Unit Sale Price Declaration (>=1kg)",
+    "description": "For pre-packaged commodities with a net quantity of more than or equal to one kilogram, the unit sale price shall be declared as 'Rs.__ per kg'.",
+    "category": "mrp",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 5(iii)",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "unit_sale_price",
+      "unit": "kg",
+      "threshold": "1kg",
+      "comparison": "greater_than_or_equal_to"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "^Rs\\.\\s*\\d+(\\.\\d{1,2})?\\s*per\\s*kg$"
+    },
+    "notes": "This rule mandates the declaration of unit price in kilograms for heavier packaged goods, facilitating direct price comparison for consumers."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-05-III-III",
+    "rule_code": "LMPC_RULE_6_11_III_UNIT_PRICE_CENTIMETER",
+    "rule_number": "6(11)(iii)",
+    "section": "Unit Sale Price for Commodities less than one meter",
+    "title": "Unit Sale Price Declaration (<1m length)",
+    "description": "For pre-packaged commodities with a net length of less than one meter, the unit sale price shall be declared as 'Rs.__ per cm'.",
+    "category": "mrp",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 5(iii)",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "unit_sale_price",
+      "unit": "cm",
+      "threshold": "1m",
+      "comparison": "less_than"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "^Rs\\.\\s*\\d+(\\.\\d{1,2})?\\s*per\\s*cm$"
+    },
+    "notes": "This rule requires unit price declaration in centimeters for commodities sold by shorter lengths."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-05-III-IV",
+    "rule_code": "LMPC_RULE_6_11_IV_UNIT_PRICE_METER",
+    "rule_number": "6(11)(iv)",
+    "section": "Unit Sale Price for Commodities more or equal to one meter",
+    "title": "Unit Sale Price Declaration (>=1m length)",
+    "description": "For pre-packaged commodities with a net length of more than or equal to one meter, the unit sale price shall be declared as 'Rs.__ per meter'.",
+    "category": "mrp",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 5(iii)",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "unit_sale_price",
+      "unit": "meter",
+      "threshold": "1m",
+      "comparison": "greater_than_or_equal_to"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "^Rs\\.\\s*\\d+(\\.\\d{1,2})?\\s*per\\s*meter$"
+    },
+    "notes": "This rule requires unit price declaration in meters for commodities sold by longer lengths."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-05-III-V",
+    "rule_code": "LMPC_RULE_6_11_V_UNIT_PRICE_NUMBER",
+    "rule_number": "6(11)(v)",
+    "section": "Unit Sale Price for Commodities sold by number",
+    "title": "Unit Sale Price Declaration (by number)",
+    "description": "For pre-packaged commodities sold by number, the unit sale price shall be declared as 'Rs.__ per number'.",
+    "category": "mrp",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 5(iii)",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "unit_sale_price",
+      "unit": "number"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "^Rs\\.\\s*\\d+(\\.\\d{1,2})?\\s*per\\s*number$"
+    },
+    "notes": "This rule ensures unit price clarity for items sold as individual pieces or counts."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-05-III-VI",
+    "rule_code": "LMPC_RULE_6_11_VI_UNIT_PRICE_MILLILITER",
+    "rule_number": "6(11)(vi)",
+    "section": "Unit Sale Price for Commodities less than one litre",
+    "title": "Unit Sale Price Declaration (<1L volume)",
+    "description": "For pre-packaged commodities with a net volume of less than one litre, the unit sale price shall be declared as 'Rs.__ per ml'.",
+    "category": "mrp",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 5(iii)",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "unit_sale_price",
+      "unit": "ml",
+      "threshold": "1L",
+      "comparison": "less_than"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "^Rs\\.\\s*\\d+(\\.\\d{1,2})?\\s*per\\s*ml$"
+    },
+    "notes": "This rule mandates unit price declaration in milliliters for smaller liquid packaged goods."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-05-III-VII",
+    "rule_code": "LMPC_RULE_6_11_VII_UNIT_PRICE_LITRE",
+    "rule_number": "6(11)(vii)",
+    "section": "Unit Sale Price for Commodities more or equal to one litre",
+    "title": "Unit Sale Price Declaration (>=1L volume)",
+    "description": "For pre-packaged commodities with a net volume of more than or equal to one litre, the unit sale price shall be declared as 'Rs.__ per litre'.",
+    "category": "mrp",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 5(iii)",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "unit_sale_price",
+      "unit": "litre",
+      "threshold": "1L",
+      "comparison": "greater_than_or_equal_to"
+    },
+    "validation_logic": {
+      "type": "regex_match",
+      "expression": "^Rs\\.\\s*\\d+(\\.\\d{1,2})?\\s*per\\s*litre$"
+    },
+    "notes": "This rule mandates unit price declaration in litres for larger liquid packaged goods."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-06",
+    "rule_code": "LMPC_RULE_13_5_II_QUANTITY_BY_NUMBER",
+    "rule_number": "13(5)(ii)",
+    "section": "Declaration of Quantity for Items Sold by Number",
+    "title": "Flexible Quantity Declaration for Number-Based Items",
+    "description": "For items sold by number, the declaration of quantity in the package shall use terms such as 'number', 'unit', 'piece', 'pair', 'set', or any other suitable word that accurately represents the quantity.",
+    "category": "quantity",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 6",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity",
+      "unit_type": "count"
+    },
+    "validation_logic": {
+      "type": "enum_whitelist",
+      "expression": "package_quantity_unit_in_['number', 'unit', 'piece', 'pair', 'set'] or similar_meaning"
+    },
+    "notes": "This amendment provides flexibility in describing quantities for items sold by count, allowing for more commonly understood terms."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-07-I",
+    "rule_code": "LMPC_RULE_18_2A_ECOMMERCE_DEF_UPDATE",
+    "rule_number": "18(2A)",
+    "section": "E-commerce Seller/Trader Definition (Reference Update)",
+    "title": "Update to E-commerce Seller/Trader Definition Reference",
+    "description": "Substitutes the reference to 'clause (nnn) and clause (r), respectively of sub-section (1) of section 2 of the Consumer Protection Act, 1986 (68 of 1986)' with 'clause (41) and (47) of section 2 of the Consumer Protection Act, 2019 (35 of 2019)' concerning sellers/traders in e-commerce.",
+    "category": "ecommerce",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 7(i)",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": null,
+    "notes": "This rule updates the legal references for definitions related to e-commerce sellers and traders, aligning with the Consumer Protection Act, 2019."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2021-07-II",
+    "rule_code": "LMPC_RULE_18_7_TAX_DECLARATION_GST",
+    "rule_number": "18(7)",
+    "section": "Tax Declaration Terminology Update",
+    "title": "Tax Declaration: Goods and Service Tax (GST)",
+    "description": "Substitutes the words, brackets, and letters 'Value Added Tax (VAT) or Turn Over Tax (TOT)' with 'Goods and Service Tax' in sub-rule (7) of rule 18.",
+    "category": "mrp",
+    "requirement_type": "semantic",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2021-11",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2021, Section 7(ii)",
+    "verification_status": "human_verified",
+    "effective_from": "2022-04-01",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": {
+      "type": "presence",
+      "expression": "item_has_gst_declaration_if_tax_is_specified"
+    },
+    "notes": "This amendment updates the tax terminology to reflect the current Goods and Service Tax (GST) regime in India."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2022-03-02",
+    "rule_code": "LMPC_AMEND_2022_RULE_02_EFFECTIVE_DATE_DEFERRAL",
+    "rule_number": "2",
+    "section": "Amendment to Rule 1(2) of LMPC Rules, 2011",
+    "title": "Postponement of Effective Date for Previous Amendment's Declarations",
+    "description": "The effective date for declarations stipulated by the Legal Metrology (Packaged Commodities) Amendment Rules, 2021 (G.S.R. 779(E) dated 2nd November, 2021), previously set for April 1, 2022, is hereby postponed to October 1, 2022, by amending Rule 1(2) of the Legal Metrology (Packaged Commodities) Rules, 2011.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2022-03-28",
+    "source_reference": "Rule 2 of The Legal Metrology (Packaged Commodities) Amendment Rules, 2022",
+    "verification_status": "human_verified",
+    "effective_from": "2022-10-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": null,
+      "expression": null
+    },
+    "notes": "This rule defers the commencement of certain declaration requirements introduced by the LMPC (Amendment) Rules, 2021, providing manufacturers, packers, and importers additional time for compliance."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2022-03-03",
+    "rule_code": "LMPC_AMEND_2022_RULE_6_11_UNIT_SALE_PRICE",
+    "rule_number": "6(11)",
+    "section": "Unit Sale Price Declaration",
+    "title": "Mandatory Declaration of Unit Sale Price",
+    "description": "Every pre-packaged commodity shall bear a declaration of its unit sale price in rupees, rounded off to the nearest two decimal places. The unit sale price must be declared as: (i) Per gram where net quantity is less than one kilogram, and per kilogram where net quantity is more than one kilogram; (ii) Per centimeter where net length is less than one meter, and per meter where net length is more than one meter; (iii) Per milliliter where net volume is less than one liter, and per liter where net volume is more than one liter; (iv) Per number or unit if any item is sold by number or unit. Provided that for packages containing alcoholic beverages or spirituous liquor, the State Excise Laws and rules made thereunder shall be applicable. Provided further that declaration of unit sale price is not required for pre-packaged commodities in which the retail sale price is equal to the unit sale price.",
+    "category": "declaration",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2022-03-28",
+    "source_reference": "Rule 3, substituting Rule 6(11) of The Legal Metrology (Packaged Commodities) Rules, 2011",
+    "verification_status": "human_verified",
+    "effective_from": "2022-10-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "unit_sale_price|net_quantity"
+    },
+    "validation_logic": {
+      "type": "presence_and_format",
+      "expression": "unit_sale_price_format_check(value, net_quantity, net_length, net_volume, units_of_sale)",
+      "notes": "Ensure unit sale price is declared per specified base unit (gram/kg, cm/m, ml/L, number/unit) and rounded to two decimal places. Check for applicable exemptions for alcohol and cases where RSP=USP."
+    },
+    "notes": "This rule enhances transparency in pricing by requiring consumers to easily compare prices across different pack sizes. Inspectors should verify the correct calculation and declaration of unit sale price based on the net content and specified units."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2022-03-04",
+    "rule_code": "LMPC_AMEND_2022_RULE_33_2_OMISSION",
+    "rule_number": "33(2)",
+    "section": "Omission of Sub-Rule 33(2)",
+    "title": "Removal of Sub-Rule 33(2)",
+    "description": "Sub-rule (2) of Rule 33 of the Legal Metrology (Packaged Commodities) Rules, 2011, is hereby omitted.",
+    "category": "other",
+    "requirement_type": "value",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2022-03-28",
+    "source_reference": "Rule 4 of The Legal Metrology (Packaged Commodities) Amendment Rules, 2022",
+    "verification_status": "human_verified",
+    "effective_from": "2022-10-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": null,
+      "expression": null
+    },
+    "notes": "This indicates the removal of a previously existing regulatory requirement or provision that was part of Rule 33, sub-rule (2) of the LMPC Rules, 2011."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2022-03-05",
+    "rule_code": "LMPC_AMEND_2022_SECOND_SCHEDULE_OMISSION",
+    "rule_number": "Second Schedule",
+    "section": "Omission of The Second Schedule",
+    "title": "Removal of The Second Schedule",
+    "description": "The Second Schedule of the Legal Metrology (Packaged Commodities) Rules, 2011, is hereby omitted.",
+    "category": "other",
+    "requirement_type": "value",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2022-03-28",
+    "source_reference": "Rule 5 of The Legal Metrology (Packaged Commodities) Amendment Rules, 2022",
+    "verification_status": "human_verified",
+    "effective_from": "2022-10-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": null,
+      "expression": null
+    },
+    "notes": "The Second Schedule typically contains lists of commodities or specific provisions that were subject to special treatment. Its omission indicates a change in the scope or regulatory requirements for certain items under the LMPC Rules, 2011."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2022-03-06",
+    "rule_code": "LMPC_AMEND_2022_RULE_06_NON_PROSECUTION_WINDOW",
+    "rule_number": "6",
+    "section": "Non-Initiation of Prosecution",
+    "title": "Non-Prosecution for Declarations with April 1, 2022 Effective Date",
+    "description": "No prosecution shall be initiated against the manufacturer or packer or importer of pre-packaged commodities for non-compliance with declarations that were required to be made effective from April 1, 2022, in accordance with the Legal Metrology (Packaged Commodities) Rules, 2011, as amended by the Legal Metrology (Packaged Commodities) Amendment Rules, 2021 (G.S.R. 779(E), dated 2nd November, 2021).",
+    "category": "date",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2022-03-28",
+    "source_reference": "Rule 6 of The Legal Metrology (Packaged Commodities) Amendment Rules, 2022",
+    "verification_status": "human_verified",
+    "effective_from": "2022-03-28",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": null,
+      "expression": null
+    },
+    "notes": "This rule provides a safeguard against prosecution for the period between April 1, 2022, and October 1, 2022, for declarations whose effective date was deferred by this amendment (Rule 2). It ensures that no punitive action is taken for non-compliance during the transition period due to the postponement of the effective date."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2022-11-30-02",
+    "rule_code": "LMPC_AMEND_EFFECTIVE_DATE_CHANGE",
+    "rule_number": "2",
+    "section": "Amendment to Rule 1(2) of Legal Metrology (Packaged Commodities) (Amendment) Rules, 2022",
+    "title": "Commencement Date Amendment for LMPC (Amendment) Rules, 2022",
+    "description": "In the Legal Metrology (Packaged Commodities) (Amendment) Rules, 2022, in rule 1, in sub-rule (2), for the figures, letters and words “1st day of December, 2022”, the figures, letters and words “1st Day of January, 2023” shall be substituted.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2022-11-30",
+    "source_reference": "G.S.R. 859(E), Rule 2, New Delhi, 30th November, 2022",
+    "verification_status": "human_verified",
+    "effective_from": "2022-11-30",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": null,
+    "notes": "This rule postpones the effective date of the amendments introduced by G.S.R. 226(E) dated 28th March, 2022, from 1st December, 2022, to 1st January, 2023. Compliance requirements for packaged commodities introduced by the earlier amendment are now applicable from 1st January, 2023."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-01-02",
+    "rule_code": "LMPC_AMEND_2023_EFFECTIVE_DATE_CHANGE",
+    "rule_number": "2",
+    "section": "Amendment to Legal Metrology (Packaged Commodities) (Amendment) Rules, 2022 - Effective Date",
+    "title": "Revised effective date for LMPC Amendment Rules, 2022",
+    "description": "In the Legal Metrology (Packaged Commodities) (Amendment) Rules, 2022, in rule 1, in sub-rule (2), for the figures, letters and words “1st day of February, 2023”, the figures, letters and words “1st Day of April, 2023” shall be substituted.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2023-01",
+    "source_reference": "Rule 2, The Legal Metrology (Packaged Commodities) Amendment (Amendment) Rules, 2023",
+    "verification_status": "human_verified",
+    "effective_from": "2023-01-27",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {},
+    "notes": "This rule postpones the enforcement date of the Legal Metrology (Packaged Commodities) (Amendment) Rules, 2022 from 1st February, 2023 to 1st April, 2023. Manufacturers and packers must ensure compliance with the 2022 amendment's provisions by the new effective date."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-03-24-RULE-2",
+    "rule_code": "LMPC_AMEND_2023_EFFECTIVE_DATE_CHANGE_50",
+    "rule_number": "2",
+    "section": "Rule 2 of The Legal Metrology (Packaged Commodities) Amendment (Amendment) Rules, 2023",
+    "title": "Postponement of Effective Date for LMPC (Amendment) Rules, 2022",
+    "description": "In the Legal Metrology (Packaged Commodities) (Amendment) Rules, 2022, in rule 1, in sub-rule (2), for the figures, letters and words “1st day of April, 2023”, the figures, letters and words “1st day of June, 2023” shall be substituted.",
+    "category": "date",
+    "requirement_type": "semantic",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2023-03-24",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment (Amendment) Rules, 2023, Rule 2",
+    "verification_status": "human_verified",
+    "effective_from": "2023-03-24",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {},
+    "notes": "This rule defers the enforcement of provisions that were originally set to come into force on April 1, 2023, by the Legal Metrology (Packaged Commodities) (Amendment) Rules, 2022. All such provisions are now effective from June 1, 2023. Inspectors should ensure compliance based on the revised effective date for any rules introduced or modified by the 2022 amendment."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-06-05-01",
+    "rule_code": "LMPC_2022_AMENDMENT_EFFECTIVE_DATE_POSTPONEMENT",
+    "rule_number": "2",
+    "section": "Rule 2 of The Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023",
+    "title": "Postponement of Effective Date for LMPC Amendment Rules, 2022",
+    "description": "In the Legal Metrology (Packaged Commodities) Amendment Rules, 2022, in rule 1, in sub-rule (2), the figures, letters and words '1st day of June, 2023' shall be substituted with the figures, letters and words '1st day of July, 2023'.",
+    "category": "date",
+    "requirement_type": "semantic",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2023-06-05",
+    "source_reference": "G.S.R. 412(E), dated 5th June, 2023, Rule 2",
+    "verification_status": "human_verified",
+    "effective_from": "2023-06-05",
+    "effective_to": null,
+    "parameters": {
+      "field_key": null,
+      "affected_document_id": "DOC-LMPC-AMEND-2022",
+      "old_effective_date": "2023-06-01",
+      "new_effective_date": "2023-07-01"
+    },
+    "validation_logic": {
+      "type": null,
+      "expression": null
+    },
+    "notes": "This rule effectively delays the implementation of all provisions introduced by the Legal Metrology (Packaged Commodities) Amendment Rules, 2022, by one month, from June 1, 2023, to July 1, 2023."
+  },
+  {
+    "id": "RULE-LMPC-2023-AMEND-6-1-A-PROVISO",
+    "rule_code": "LMPC_RULE_06_1_A_PROVISO_ELECTRONIC_NAME_QR_ADDRESS",
+    "rule_number": "6(1)(a) Proviso",
+    "section": "Rule 6(1)(a) — Name and address of manufacturer/packer/importer (Electronic Products)",
+    "title": "Manufacturer/Packer/Importer Name & Address for Electronic Products (QR Code for Address)",
+    "description": "Provided that in the case of an electronic product, the package of such product shall declare the name of the manufacturer or packer or importer, as the case may be, on the package itself, and such declaration shall also inform the consumers to scan the QR code for the address and other related information, if such information is declared through the QR Code and not declared on the package itself.",
+    "category": "manufacturer",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2023-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023, Rule 2(a)(i)",
+    "verification_status": "human_verified",
+    "effective_from": "2023-06-23",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "manufacturer_name_address"
+    },
+    "validation_logic": {
+      "type": "presence_and_length",
+      "expression": "package_has_manufacturer_name and (package_has_manufacturer_address or package_informs_qr_for_address)"
+    },
+    "notes": "The name of the manufacturer/packer/importer must be explicitly printed on the package for electronic products. The full address and other related details can be provided via a QR code, but there must be a clear instruction on the package informing consumers to scan the QR code for this information. The QR code must be functional and lead to the required information."
+  },
+  {
+    "id": "RULE-LMPC-2023-AMEND-6-1-B-PROVISO",
+    "rule_code": "LMPC_RULE_06_1_B_PROVISO_ELECTRONIC_GENERIC_NAME_QR",
+    "rule_number": "6(1)(b) Proviso",
+    "section": "Rule 6(1)(b) — Common or generic name of commodity (Electronic Products)",
+    "title": "Common/Generic Name and Quantity for Electronic Products (QR Code)",
+    "description": "Provided that in the case of an electronic product, the package of such product shall inform the consumers to scan the QR code for the common or generic name of the commodity and where such package contains more than one product, then for the name and number or quantity of each product, if such information is declared through the QR Code and not declared on the package itself.",
+    "category": "declaration",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2023-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023, Rule 2(a)(ii)",
+    "verification_status": "human_verified",
+    "effective_from": "2023-06-23",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "product_generic_name|net_quantity"
+    },
+    "validation_logic": {
+      "type": "presence",
+      "expression": "package_has_generic_name or package_informs_qr_for_generic_name"
+    },
+    "notes": "For electronic products, the common or generic name of the commodity, and for packages containing multiple products, the name and number or quantity of each product, can be provided via a QR code. The package must clearly instruct consumers to scan the QR code for this information if it is not directly printed. The QR code must be functional and lead to the required product identification and quantity details."
+  },
+  {
+    "id": "RULE-LMPC-2023-AMEND-6-1-F-PROVISO",
+    "rule_code": "LMPC_RULE_06_1_F_PROVISO_ELECTRONIC_SIZE_DIMENSION_QR",
+    "rule_number": "6(1)(f) Proviso",
+    "section": "Rule 6(1)(f) — Size and dimension of commodity (Electronic Products)",
+    "title": "Size and Dimension for Electronic Products (QR Code)",
+    "description": "Provided that in the case of an electronic product, the package of such product shall inform the consumers to scan the QR code for the size and dimension of the commodity if such information is declared through the QR Code and not declared on the package itself.",
+    "category": "declaration",
+    "requirement_type": "presence",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2023-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023, Rule 2(a)(iii)",
+    "verification_status": "human_verified",
+    "effective_from": "2023-06-23",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "product_size_dimension"
+    },
+    "validation_logic": {
+      "type": "presence",
+      "expression": "package_has_size_dimension or package_informs_qr_for_size_dimension"
+    },
+    "notes": "If the size and dimension of an electronic product are relevant, this information can be provided via a QR code. The package must clearly instruct consumers to scan the QR code for these details if they are not directly printed. The QR code must be functional and lead to the required size and dimension information."
+  },
+  {
+    "id": "RULE-LMPC-2023-AMEND-6-2-PROVISO",
+    "rule_code": "LMPC_RULE_06_2_PROVISO_ELECTRONIC_CONSUMER_CARE_QR_OTHER",
+    "rule_number": "6(2) Proviso",
+    "section": "Rule 6(2) — Consumer care details (Electronic Products)",
+    "title": "Consumer Care Details for Electronic Products (QR Code for other info)",
+    "description": "Provided that in the case of an electronic product, the package of such product shall declare the telephone number and e-mail address on the package itself, and such declaration shall also inform the consumers to scan the QR code for other related information if such information is declared through the QR Code and not declared on the package itself.",
+    "category": "consumer_care",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2023-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023, Rule 2(b)",
+    "verification_status": "human_verified",
+    "effective_from": "2023-06-23",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "consumer_care_details"
+    },
+    "validation_logic": {
+      "type": "presence_and_format",
+      "expression": "package_has_valid_phone_number and package_has_valid_email_address and (package_has_other_consumer_care_info or package_informs_qr_for_other_consumer_care_info)"
+    },
+    "notes": "For electronic products, the consumer care telephone number and e-mail address must be explicitly printed on the package itself. Other related consumer care information (e.g., postal address for grievance redressal) can be provided via a QR code, with a clear instruction on the package to scan the QR code for these details. The QR code must be functional and lead to valid consumer care information."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-06-01-1",
+    "rule_code": "LMPC_AMEND_2023_RULE_01_1",
+    "rule_number": "1(1)",
+    "section": "Short title of the Amendment Rules",
+    "title": "Short Title of Amendment Rules",
+    "description": "These rules shall be called the Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2023-06-14",
+    "source_reference": "Rule 1(1) of The Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023",
+    "verification_status": "human_verified",
+    "effective_from": "2023-06-28",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {},
+    "notes": "Establishes the official name of this specific amendment document."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-06-01-2",
+    "rule_code": "LMPC_AMEND_2023_RULE_01_2",
+    "rule_number": "1(2)",
+    "section": "Commencement of the Amendment Rules",
+    "title": "Commencement Date of Amendment Rules",
+    "description": "These rules shall come into force on the date of their publication in the Official Gazette.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2023-06-14",
+    "source_reference": "Rule 1(2) of The Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023",
+    "verification_status": "human_verified",
+    "effective_from": "2023-06-28",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {},
+    "notes": "Specifies that this amendment document itself becomes effective immediately upon gazette publication."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-06-02",
+    "rule_code": "LMPC_AMEND_2023_RULE_02_EFFECTIVE_DATE",
+    "rule_number": "2",
+    "section": "Amendment to effective date of LMPC Amendment Rules, 2022",
+    "title": "Postponement of Effective Date for LMPC (Packaged Commodities) Amendment Rules, 2022",
+    "description": "In the Legal Metrology (Packaged Commodities) Amendment Rules, 2022, in rule 1, in sub-rule (2), for the figures, letters and words “1st day of July, 2023”, the figures, letters and words “1st day of September, 2023” shall be substituted.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2023-06-14",
+    "source_reference": "Rule 2 of The Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023",
+    "verification_status": "human_verified",
+    "effective_from": "2023-06-28",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {},
+    "notes": "This amendment postpones the implementation of the Legal Metrology (Packaged Commodities) Amendment Rules, 2022, from 1st July 2023 to 1st September 2023. Compliance timelines for the provisions introduced by the 2022 amendment should be updated accordingly."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-08-01",
+    "rule_code": "LMPC_AMEND_2023_RULE_2_EFFECTIVE_DATE_CHANGE",
+    "rule_number": "2",
+    "section": "Rule 2 of the Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023",
+    "title": "Amendment to the effective date of LMPC Amendment Rules, 2022",
+    "description": "In the Legal Metrology (Packaged Commodities) Amendment Rules, 2022, in rule 1, in sub-rule (2), the figures, letters and words '1st day of September, 2023' shall be substituted by the figures, letters and words '1st day of October, 2023'.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2023-08",
+    "source_reference": "Rule 2, G.S.R. 640(E), dated 30th August, 2023",
+    "verification_status": "human_verified",
+    "effective_from": "2023-08-30",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": null,
+    "notes": "This amendment postpones the enforcement of the Legal Metrology (Packaged Commodities) Amendment Rules, 2022 by one month. The new effective date for the 2022 amendment rules is 1st October, 2023. This is a critical administrative change impacting compliance timelines for manufacturers, packers, and importers."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-09-02",
+    "rule_code": "LMPC_AMEND_2023_RULE_02",
+    "rule_number": "2",
+    "section": "Rule 2 of Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023",
+    "title": "Amendment to effective date of Legal Metrology (Packaged Commodities) Amendment Rules, 2022",
+    "description": "In the Legal Metrology (Packaged Commodities) Amendment Rules, 2022, in rule 1, in sub-rule (2), for the figures, letters and words “1st day of October, 2023”, the figures, letters and words “1st day of January, 2024” shall be substituted.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2023-09",
+    "source_reference": "Legal Metrology (Packaged Commodities) (Amendment) Rules, 2023, Rule 2",
+    "verification_status": "human_verified",
+    "effective_from": "2023-09-30",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": null,
+    "notes": "This rule changes the effective date of the Legal Metrology (Packaged Commodities) Amendment Rules, 2022. The 2022 Amendment Rules, which introduced new provisions (e.g., relating to unit sale price declaration), will now come into force on 1st January 2024 instead of 1st October 2023."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-02-KA",
+    "rule_code": "DEFINITION_COMBINATION_PACKAGE",
+    "rule_number": "Rule 2(ka)",
+    "section": "Definition of Combination Package",
+    "title": "Definition: Combination Package",
+    "description": "'combination package' means a package intended for retail sale, containing two or more individual packages, or individual pieces, of dissimilar commodities;",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 2(ka)",
+    "verification_status": "human_verified",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "semantic",
+      "expression": null
+    },
+    "notes": "Clarifies the meaning of a 'combination package' which consists of different types of commodities."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-02-KB",
+    "rule_code": "DEFINITION_GROUP_PACKAGE",
+    "rule_number": "Rule 2(kb)",
+    "section": "Definition of Group Package",
+    "title": "Definition: Group Package",
+    "description": "'group package' means a package intended for retail sale, containing two or more individual packages, or individual pieces, of similar, but not identical (whether in quantity or size) commodities.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 2(kb)",
+    "verification_status": "human_verified",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "semantic",
+      "expression": null
+    },
+    "notes": "Defines a 'group package' as containing similar but not identical commodities, allowing for variations in quantity or size."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-02-KC",
+    "rule_code": "DEFINITION_MULTI_PIECE_PACKAGE",
+    "rule_number": "Rule 2(kc)",
+    "section": "Definition of Multi-Piece Package",
+    "title": "Definition: Multi-Piece Package",
+    "description": "'multi-piece package' means a package containing two or more individual packaged or labelled pieces of the same commodities of identical quantity, intended for retail sale, either in individual pieces or the package as a whole: Provided that for packages containing food articles, the provisions of the Food Safety and Standards Act, 2006 (34 of 2006) and the rules made thereunder shall apply.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 2(kc)",
+    "verification_status": "human_verified",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "semantic",
+      "expression": null
+    },
+    "notes": "Defines a 'multi-piece package' as containing multiple identical pieces of the same commodity. For food articles, FSSA 2006 provisions apply."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-03-EXEMPTION-SPARE_PARTS",
+    "rule_code": "EXEMPTION_SPARE_PARTS_SERVICING",
+    "rule_number": "Rule 6(1)(d) Fourth Proviso",
+    "section": "Exemption for spare parts and accessories for servicing",
+    "title": "Exemption: Spare Parts/Accessories for Servicing",
+    "description": "Provided also that nothing contained in this clause shall apply to spare parts and accessories used for the purpose of servicing with a warranty and not sold to end customers:",
+    "category": "declaration",
+    "requirement_type": "semantic",
+    "severity": "LOW",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 3",
+    "verification_status": "human_verified",
+    "effective_from": "2024-04-01",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": "semantic",
+      "expression": null
+    },
+    "notes": "Spare parts and accessories used solely for servicing under warranty and not directly sold to consumers are exempt from the general declaration requirements of Rule 6(1)(d)."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-03-ELECTRONIC_MFG_DATE",
+    "rule_code": "DECLARATION_ELECTRONIC_MFG_DATE",
+    "rule_number": "Rule 6(1)(d) Fifth Proviso",
+    "section": "Declaration of month and year of manufacture for electronic products, spare parts and accessories",
+    "title": "Declaration: Month/Year of Manufacture for Electronic Products/Spare Parts/Accessories",
+    "description": "Provided also that for electronic products, spare parts and accessories, the declaration of month and year of manufacture shall be specified anywhere on the retail package in a visible and clearly legible manner.",
+    "category": "date",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 3",
+    "verification_status": "human_verified",
+    "effective_from": "2024-04-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "month_year_of_manufacture"
+    },
+    "validation_logic": {
+      "type": "presence_and_format",
+      "expression": "package_type in ['electronic_product', 'spare_part', 'accessory'] and field_exists('month_year_of_manufacture') and is_visible_and_legible('month_year_of_manufacture')"
+    },
+    "notes": "For electronic products, spare parts, and accessories, the month and year of manufacture must be declared clearly and legibly anywhere on the retail package."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-04-UNIT_SALE_PRICE_EXEMPTION",
+    "rule_code": "EXEMPTION_UNIT_SALE_PRICE_MULTI_PACK",
+    "rule_number": "Rule 6(11) Third Proviso",
+    "section": "Exemption from unit sale price declaration for combination, group, or multi-piece packages",
+    "title": "Exemption: Unit Sale Price for Combination/Group/Multi-piece Packages",
+    "description": "Provided also that declaration of unit sale price is not required for a combination package or a group package or a multi-piece package, under these rules or under any other law for the time being in force.",
+    "category": "mrp",
+    "requirement_type": "semantic",
+    "severity": "MEDIUM",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 4",
+    "verification_status": "human_verified",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "unit_sale_price"
+    },
+    "validation_logic": {
+      "type": "semantic",
+      "expression": "package_type in ['combination_package', 'group_package', 'multi_piece_package'] -> not field_exists('unit_sale_price')"
+    },
+    "notes": "Unit sale price declaration is not required for packages defined as combination, group, or multi-piece packages."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-05-SIZE_DECLARATION",
+    "rule_code": "DECLARATION_PRODUCT_SIZE_METRIC_INDICATORS",
+    "rule_number": "Rule 26(f)(iii)",
+    "section": "Product size declaration in metric notation and/or international indicators",
+    "title": "Declaration: Product Size (Metric & International Indicators)",
+    "description": "size of the product in metric notation in terms of cm or m, as the case may be, or with internationally recognizable size indicators such as S, M, L, XL, XXL and XXXL along with details in metric notation in the terms of cm or m, as the case may be;",
+    "category": "declaration",
+    "requirement_type": "format",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 5",
+    "verification_status": "human_verified",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "product_size"
+    },
+    "validation_logic": {
+      "type": "regex_match|enum_whitelist",
+      "expression": "field_exists('product_size') and ((product_size.unit in ['cm', 'm']) or (product_size.indicator in ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'] and product_size.metric_details.unit in ['cm', 'm']))"
+    },
+    "notes": "Product size must be declared in centimeters or meters, OR using international indicators (S, M, L, XL, XXL, XXXL) accompanied by metric notation in cm or m."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-06-G-I",
+    "rule_code": "ECOMMERCE_LOOSE_MANUFACTURER_ADDRESS_COO",
+    "rule_number": "Rule 26(g)(i)",
+    "section": "E-commerce loose commodities: Manufacturer/Marketer/Brand owner/Importer/Seller name and address, Country of Origin",
+    "title": "E-commerce: Manufacturer/Seller Details & Country of Origin for Loose Commodities",
+    "description": "name and address of manufacturer or marketer or brand owner or importer or seller with the country of origin or manufacture in the case of imported products;",
+    "category": "ecommerce",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 6",
+    "verification_status": "human_verified",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "manufacturer_name_address|country_of_origin"
+    },
+    "validation_logic": {
+      "type": "not_empty",
+      "expression": "field_exists('manufacturer_name_address') and (is_imported -> field_exists('country_of_origin'))"
+    },
+    "notes": "For loose commodities ordered through e-commerce, the name and address of the manufacturer, marketer, brand owner, importer, or seller, along with the country of origin for imported products, must be provided."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-06-G-II",
+    "rule_code": "ECOMMERCE_LOOSE_CONSUMER_CARE",
+    "rule_number": "Rule 26(g)(ii)",
+    "section": "E-commerce loose commodities: Consumer care email ID and phone number",
+    "title": "E-commerce: Consumer Care Details for Loose Commodities",
+    "description": "consumer care email id and phone number;",
+    "category": "ecommerce",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 6",
+    "verification_status": "human_verified",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "consumer_care_details"
+    },
+    "validation_logic": {
+      "type": "presence_and_format",
+      "expression": "field_exists('consumer_care_email') and field_exists('consumer_care_phone_number')"
+    },
+    "notes": "For loose commodities ordered through e-commerce, the consumer care email ID and phone number must be provided."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-06-G-III",
+    "rule_code": "ECOMMERCE_LOOSE_MRP",
+    "rule_number": "Rule 26(g)(iii)",
+    "section": "E-commerce loose commodities: Retail sale price inclusive of all taxes",
+    "title": "E-commerce: Maximum Retail Price (MRP) for Loose Commodities",
+    "description": "retail sale price of the package inclusive of all taxes in the Indian currency;",
+    "category": "ecommerce",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 6",
+    "verification_status": "human_verified",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "mrp"
+    },
+    "validation_logic": {
+      "type": "not_empty|regex_match",
+      "expression": "field_exists('mrp') and is_valid_indian_currency_format('mrp') and includes_all_taxes('mrp')"
+    },
+    "notes": "For loose commodities ordered through e-commerce, the retail sale price, inclusive of all taxes and in Indian currency, must be declared."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-06-G-IV",
+    "rule_code": "ECOMMERCE_LOOSE_NET_QUANTITY",
+    "rule_number": "Rule 26(g)(iv)",
+    "section": "E-commerce loose commodities: Net quantity (weight/measure/number)",
+    "title": "E-commerce: Net Quantity Declaration for Loose Commodities",
+    "description": "net quantity, in terms of the standard unit of weight or measure, or where the commodity is sold by number, the number of the commodity.",
+    "category": "ecommerce",
+    "requirement_type": "presence",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 6",
+    "verification_status": "human_verified",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "measurement_threshold",
+      "expression": "field_exists('net_quantity') and (is_valid_weight_measure_unit('net_quantity') or is_valid_number_declaration('net_quantity'))"
+    },
+    "notes": "For loose commodities ordered through e-commerce, the net quantity must be declared using standard units of weight, measure, or by number, as appropriate."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2023-07-FOURTH_SCHEDULE_NET_QUANTITY",
+    "rule_code": "DECLARATION_NET_QUANTITY_WEIGHT_VOLUME_DUAL",
+    "rule_number": "Fourth Schedule, Sl. No. 11, Column 3",
+    "section": "Dual declaration of net quantity by weight and volume",
+    "title": "Declaration: Net Quantity (Weight or Volume, and if by volume, also by weight)",
+    "description": "weight or volume and if the net quantity is declared by volume, the net quantity shall also be declared by weight",
+    "category": "quantity",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2023-10-06",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2023, Rule 7",
+    "verification_status": "human_verified",
+    "effective_from": "2024-01-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "net_quantity"
+    },
+    "validation_logic": {
+      "type": "cross_field",
+      "expression": "field_exists('net_quantity') and (unit_of_quantity == 'weight' or (unit_of_quantity == 'volume' and field_exists('net_quantity_weight_equivalent')))"
+    },
+    "notes": "The Fourth Schedule now mandates that if net quantity is declared by volume, it must also be declared by weight."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2025-R2",
+    "rule_code": "LMPC_RULE_2_H_PROVISO",
+    "rule_number": "2(h) Proviso",
+    "section": "Rule 2(h) — Definitions (Proviso for Medical Devices)",
+    "title": "Declaration requirements for medical device packages",
+    "description": "For packages containing medical devices, the provisions of the Medical Devices Rules, 2017, shall apply to make declarations.",
+    "category": "declaration",
+    "requirement_type": "semantic",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2025-10",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2025, Rule 2",
+    "verification_status": "human_verified",
+    "effective_from": "2025-10-24",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": null,
+    "notes": "This rule clarifies that for packages containing medical devices, the general declaration requirements under LMPC Rules 2011 are superseded by the specific provisions of the Medical Devices Rules, 2017."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2025-R3-1",
+    "rule_code": "LMPC_RULE_7_2_PROVISO",
+    "rule_number": "7(2) Proviso",
+    "section": "Rule 7(2) — Specific declarations (Proviso for Medical Devices - height)",
+    "title": "Font height for declarations on medical device packages",
+    "description": "For packages containing medical devices, the provisions of the Medical Devices Rules, 2017, shall apply for the height of any numeral and letter to make declarations.",
+    "category": "font_size",
+    "requirement_type": "measurement",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2025-10",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2025, Rule 3(i)",
+    "verification_status": "human_verified",
+    "effective_from": "2025-10-24",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": null,
+    "notes": "LMPC Rules specifying minimum font height for declarations are superseded by the Medical Devices Rules, 2017, for packages containing medical devices."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2025-R3-2",
+    "rule_code": "LMPC_RULE_7_3_PROVISO",
+    "rule_number": "7(3) Proviso",
+    "section": "Rule 7(3) — Specific declarations (Proviso for Medical Devices - width)",
+    "title": "Font width for declarations on medical device packages",
+    "description": "For packages containing medical devices, the provisions of the Medical Devices Rules, 2017, shall apply for the width of any numeral and letter to make declarations.",
+    "category": "font_size",
+    "requirement_type": "measurement",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2025-10",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2025, Rule 3(ii)",
+    "verification_status": "human_verified",
+    "effective_from": "2025-10-24",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": null,
+    "notes": "LMPC Rules specifying minimum font width for declarations are superseded by the Medical Devices Rules, 2017, for packages containing medical devices."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2025-R4",
+    "rule_code": "LMPC_RULE_33_2",
+    "rule_number": "33(2)",
+    "section": "Rule 33(2) — Exemptions in respect of packages of certain commodities (Medical Devices)",
+    "title": "Non-applicability of relaxations for medical device packages",
+    "description": "In case where the Medical Devices Rules, 2017, are applicable, the relaxation given under this rule (LMPC Rule 33) shall not apply.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "CRITICAL",
+    "source_document_id": "DOC-LMPC-AMEND-2025-10",
+    "source_reference": "Legal Metrology (Packaged Commodities) Amendment Rules, 2025, Rule 4",
+    "verification_status": "human_verified",
+    "effective_from": "2025-10-24",
+    "effective_to": null,
+    "parameters": null,
+    "validation_logic": null,
+    "notes": "This rule explicitly removes any general relaxations provided under LMPC Rule 33 for packages containing medical devices. Such packages must comply strictly with the Medical Devices Rules, 2017, without recourse to LMPC relaxations."
+  },
+  {
+    "id": "RULE-LMPC-06-10A",
+    "rule_code": "ECOMMERCE_IMPORTED_COUNTRY_OF_ORIGIN_FILTER",
+    "rule_number": "6(10A)",
+    "section": "Rule 6(10A) — E-commerce entity's obligation for country of origin filter on imported products",
+    "title": "E-commerce: Searchable and sortable filter for Country of Origin on imported products",
+    "description": "Every e-commerce entity selling imported products shall provide the product listings of such imported products in a searchable and sortable filter specifying the country of origin.",
+    "category": "ecommerce",
+    "requirement_type": "presence",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2026-02",
+    "source_reference": "Legal Metrology (Packaged Commodities) Rules, 2011, Rule 6(10A) (as inserted by Legal Metrology (Packaged Commodities) Amendment Rules, 2026)",
+    "verification_status": "human_verified",
+    "effective_from": "2026-07-01",
+    "effective_to": null,
+    "parameters": {
+      "field_key": "country_of_origin"
+    },
+    "validation_logic": {
+      "type": "presence_and_format",
+      "expression": "lambda product_listing_data: 'country_of_origin' in product_listing_data and product_listing_data['country_of_origin'] is not None and product_listing_data.get('is_searchable_sortable', False)"
+    },
+    "notes": "E-commerce platforms must ensure that for all imported products listed, there is a clear, functional, and easily accessible filter option allowing consumers to search and sort products based on their country of origin. This filter should be prominent on product listing pages."
+  },
+  {
+    "id": "RULE-LMPC-AMEND-2022-DELAY-COMMENCEMENT",
+    "rule_code": "LMPC_AMEND_2022_COMMENCEMENT_DATE_CHANGE",
+    "rule_number": "2",
+    "section": "Amendment to the Legal Metrology (Packaged Commodities) Amendment Rules, 2022",
+    "title": "Commencement Date of Previous Amendment Rules Deferred",
+    "description": "In the Legal Metrology (Packaged Commodities) Amendment Rules, 2022, in rule 1, in sub-rule (2), for the figures, letters and words “1st day of October, 2022”, the figures, letters and words “1st Day of December, 2022” shall be substituted.",
+    "category": "other",
+    "requirement_type": "semantic",
+    "severity": "HIGH",
+    "source_document_id": "DOC-LMPC-AMEND-2022-09-30",
+    "source_reference": "Rule 2 of Legal Metrology (Packaged Commodities) Amendment (Amendment) Rules, 2022",
+    "verification_status": "human_verified",
+    "effective_from": "2022-09-30",
+    "effective_to": null,
+    "parameters": {},
+    "validation_logic": {
+      "type": null,
+      "expression": null
+    },
+    "notes": "This rule means that the provisions introduced by G.S.R. 226(E) dated 28th March, 2022, will now become effective from 1st December, 2022, instead of 1st October, 2022. Stakeholders have additional time to comply with those previous amendments."
+  }
+]

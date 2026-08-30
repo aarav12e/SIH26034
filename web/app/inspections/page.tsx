@@ -78,9 +78,9 @@ function InspectionsContent() {
             key={tab.key}
             onClick={() => setSelectedOutcome(tab.key)}
             className={clsx(
-              "px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border",
+              "px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer",
               selectedOutcome === tab.key
-                ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                ? "bg-forest-850 text-white border-forest-850 shadow-sm"
                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
             )}
           >
@@ -90,18 +90,18 @@ function InspectionsContent() {
       </div>
 
       {/* Table Card */}
-      <div className="card overflow-hidden shadow-sm">
+      <div className="card overflow-hidden shadow-sm border-slate-200/90">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/70">
-                <th className="px-6 py-3.5 font-semibold">Inspection Number</th>
-                <th className="px-6 py-3.5 font-semibold">Product Identity</th>
-                <th className="px-6 py-3.5 font-semibold">Barcode / EAN</th>
-                <th className="px-6 py-3.5 font-semibold">Status</th>
-                <th className="px-6 py-3.5 font-semibold">Outcome</th>
-                <th className="px-6 py-3.5 font-semibold">Date Created</th>
-                <th className="px-6 py-3.5 font-semibold text-right">Reports</th>
+              <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/70 text-xs">
+                <th className="px-6 py-3.5 font-bold">Inspection Number</th>
+                <th className="px-6 py-3.5 font-bold">Product Identity</th>
+                <th className="px-6 py-3.5 font-bold">Barcode / EAN</th>
+                <th className="px-6 py-3.5 font-bold">Status</th>
+                <th className="px-6 py-3.5 font-bold">Outcome</th>
+                <th className="px-6 py-3.5 font-bold">Date Created</th>
+                <th className="px-6 py-3.5 font-bold text-right">Reports</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
@@ -110,9 +110,9 @@ function InspectionsContent() {
               ) : (
                 <>
                   {filtered.map((i) => (
-                    <tr key={i.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="px-6 py-4 font-mono text-xs font-semibold">
-                        <Link href={`/inspections/${i.id}`} className="text-brand-600 hover:text-brand-700 hover:underline">
+                    <tr key={i.id} className="hover:bg-slate-50/90 transition-colors">
+                      <td className="px-6 py-4 font-mono text-xs font-bold">
+                        <Link href={`/inspections/${i.id}`} className="text-forest-800 hover:text-forest-950 hover:underline">
                           {i.inspection_number}
                         </Link>
                       </td>
@@ -123,9 +123,9 @@ function InspectionsContent() {
                       <td className="px-6 py-4 text-slate-500 font-mono text-xs">
                         {i.product?.barcode || "—"}
                       </td>
-                      <td className="px-6 py-4"><Badge value={i.status} /></td>
-                      <td className="px-6 py-4"><Badge value={i.outcome} /></td>
-                      <td className="px-6 py-4 text-slate-500 text-xs">
+                      <td className="px-6 py-4 whitespace-nowrap"><Badge value={i.status} /></td>
+                      <td className="px-6 py-4 whitespace-nowrap"><Badge value={i.outcome} /></td>
+                      <td className="px-6 py-4 text-slate-500 text-xs font-medium whitespace-nowrap">
                         {new Date(i.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                       </td>
                       <td className="px-6 py-4 text-right">
@@ -134,21 +134,19 @@ function InspectionsContent() {
                             href={reportPdfUrl(i.id)}
                             target="_blank"
                             rel="noreferrer"
-                            title="Download PDF Report"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-brand-600 bg-slate-50 hover:bg-brand-50 border border-slate-200 transition-colors"
+                            title="Download Section 65B Certified PDF Dossier"
+                            className="p-2 rounded-xl text-slate-600 hover:text-forest-850 hover:bg-forest-50 border border-slate-200 transition-colors shadow-sm"
                           >
-                            <FileDown size={13} />
-                            <span>PDF</span>
+                            <FileDown size={14} />
                           </a>
                           <a
                             href={reportDocxUrl(i.id)}
                             target="_blank"
                             rel="noreferrer"
-                            title="Download Editable Word Report"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-blue-600 bg-slate-50 hover:bg-blue-50 border border-slate-200 transition-colors"
+                            title="Download Word DOCX Seizure Notice"
+                            className="p-2 rounded-xl text-slate-600 hover:text-forest-850 hover:bg-forest-50 border border-slate-200 transition-colors shadow-sm"
                           >
-                            <FileText size={13} />
-                            <span>DOCX</span>
+                            <FileText size={14} />
                           </a>
                         </div>
                       </td>

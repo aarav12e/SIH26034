@@ -38,10 +38,10 @@ export default function RulesPage() {
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Header */}
       <div>
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold mb-2">
-          <Scale size={13} /> Statutory Repository
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-100 border border-forest-300 text-forest-850 text-xs font-bold mb-2">
+          <Scale size={14} /> Statutory Repository
         </div>
-        <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Legal Metrology Rules & Versions</h1>
+        <h1 className="text-2xl font-black text-slate-900 tracking-tight">Legal Metrology Rules & Versions</h1>
         <p className="text-sm text-slate-500">
           Statutory compliance rules derived from the Legal Metrology (Packaged Commodities) Rules, 2011 (as amended).
         </p>
@@ -55,11 +55,11 @@ export default function RulesPage() {
       )}
 
       {(versions || []).map((v) => (
-        <div key={v.id} className="card overflow-hidden shadow-sm">
+        <div key={v.id} className="card overflow-hidden shadow-sm border-slate-200/90">
           {/* Version Header */}
           <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-xl bg-forest-100 text-forest-850 flex items-center justify-center shrink-0">
                 <BookOpen size={20} />
               </div>
               <div>
