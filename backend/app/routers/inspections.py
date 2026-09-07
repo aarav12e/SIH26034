@@ -64,6 +64,7 @@ def create_inspection(
 def list_inspections(
     status: Optional[str] = Query(None, description="Filter by status (in_progress, finalized)"),
     outcome: Optional[str] = Query(None, description="Filter by outcome (compliant, non_compliant, etc.)"),
+    source_type: Optional[str] = Query(None, description="Filter by source_type (consumer_complaint, official_enforcement, etc.)"),
     search: Optional[str] = Query(None, description="Search by inspection number, product name, or barcode"),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
@@ -72,8 +73,15 @@ def list_inspections(
 ):
     q = db.query(models.Inspection).join(models.Product, isouter=True)
     if user.role == models.UserRole.inspector:
+        # Field officer strictly sees only their own official field enforcement work
         q = q.filter(models.Inspection.inspector_id == user.id)
+    elif user.role == models.UserRole.consumer:
+        # Public consumer strictly sees only their own scans and filed grievances
+        q = q.filter(models.Inspection.inspector_id == user.id)
+    # Supervisor (admin) sees everything: all field officers and all public complaints
 
+    if source_type:
+        q = q.filter(models.Inspection.source_type == source_type)
     if status:
         q = q.filter(models.Inspection.status == status)
     if outcome:
@@ -93,18 +101,42 @@ def list_inspections(
 
 @router.post("/quick-scan")
 async def quick_scan_commodity(
-    file: UploadFile = File(...),
+    file: Optional[UploadFile] = File(None),
+    files: Optional[list[UploadFile]] = File(None),
 ):
     """Instant AI Legal Metrology packaging scanner.
-    Analyzes an uploaded photo or webcam frame against Rule 6 of the Legal Metrology (PC) Rules, 2011.
-    Rejects non-commodity images (e.g., animals, scenery, random objects) and extracts authentic declarations.
+    Analyzes one or multiple uploaded photos/surfaces (Front PDP, Back Panel, Side Panels)
+    against Rule 6 of the Legal Metrology (PC) Rules, 2011 and European Nutri-Score.
+    Rejects non-commodity images and extracts authentic declarations across all faces.
     """
-    contents = await file.read()
-    if not contents:
+    images_to_audit: list[tuple[bytes, str]] = []
+
+    if files:
+        for f in files:
+            contents = await f.read()
+            if contents:
+                mime = f.content_type or "image/jpeg"
+                images_to_audit.append((contents, mime))
+
+    if file:
+        contents = await file.read()
+        if contents:
+            mime = file.content_type or "image/jpeg"
+            images_to_audit.append((contents, mime))
+
+    if not images_to_audit:
         raise HTTPException(status_code=400, detail="Empty image file provided")
 
-    mime = file.content_type or "image/jpeg"
-    result = llm_service.audit_packaged_commodity(contents, mime)
+    if len(images_to_audit) == 1:
+        result = llm_service.audit_packaged_commodity(
+            image_bytes=images_to_audit[0][0],
+            mime_type=images_to_audit[0][1],
+            images=images_to_audit
+        )
+    else:
+        result = llm_service.audit_packaged_commodity(
+            images=images_to_audit
+        )
     return result
 
 
@@ -186,7 +218,7 @@ def save_scan_as_inspection(
         geo_lat=payload.geo_lat,
         geo_lng=payload.geo_lng,
         geo_address=payload.geo_address,
-        source_type=payload.source_type or "physical_label",
+        source_type=payload.source_type or ("consumer_complaint" if user and user.role == models.UserRole.consumer else "official_enforcement"),
         source_url=payload.source_url,
         rule_version_id=rule_version.id if rule_version else None,
         finalized_at=datetime.utcnow(),

@@ -96,7 +96,7 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
         "DeptHeader",
         fontName="Helvetica-Bold",
         fontSize=8.5,
-        textColor=colors.HexColor("#065f46"),
+        textColor=colors.HexColor("#475569"),
         alignment=1,
         spaceAfter=2,
     )
@@ -112,7 +112,7 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
         "DocSubtitle",
         fontName="Helvetica",
         fontSize=8.5,
-        textColor=colors.HexColor("#475569"),
+        textColor=colors.HexColor("#64748b"),
         alignment=1,
         spaceAfter=8,
     )
@@ -120,9 +120,23 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
         "SectionHeader",
         fontName="Helvetica-Bold",
         fontSize=10,
-        textColor=colors.HexColor("#064e3b"),
+        textColor=colors.HexColor("#1e293b"),
         spaceBefore=8,
         spaceAfter=4,
+    )
+    style_th_green = ParagraphStyle(
+        "TableHeadGreen",
+        fontName="Helvetica-Bold",
+        fontSize=8,
+        textColor=colors.HexColor("#166534"),
+        leading=10,
+    )
+    style_th_red = ParagraphStyle(
+        "TableHeadRed",
+        fontName="Helvetica-Bold",
+        fontSize=8,
+        textColor=colors.HexColor("#991b1b"),
+        leading=10,
     )
     style_cell = ParagraphStyle(
         "Cell",
@@ -158,7 +172,7 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
         "Issued under Section 15 of Legal Metrology Act, 2009 read with Rule 6 of Legal Metrology (Packaged Commodities) Rules, 2011",
         style_subtitle
     ))
-    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#047857"), spaceAfter=10))
+    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#cbd5e1"), spaceAfter=10))
 
     # ---------------------------------------------------------
     # 2. EXECUTIVE CASE SUMMARY (2-Column Key-Value Card)
@@ -170,22 +184,22 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
     ).lower()
 
     if outcome_val == "compliant":
-        verdict_text = "<b><font color='#047857'>✔ STATUTORILY COMPLIANT</font></b>"
-        verdict_bg = colors.HexColor("#ecfdf5")
+        verdict_text = "<b><font color='#16a34a'>✔ STATUTORILY COMPLIANT</font></b>"
+        verdict_bg = colors.HexColor("#f0fdf4")
     elif outcome_val == "non_compliant":
-        verdict_text = "<b><font color='#be123c'>✖ NON-COMPLIANT — STATUTORY BREACH</font></b>"
-        verdict_bg = colors.HexColor("#fff1f2")
+        verdict_text = "<b><font color='#ef4444'>✖ NON-COMPLIANT — STATUTORY BREACH</font></b>"
+        verdict_bg = colors.HexColor("#fef2f2")
     elif outcome_val == "partially_compliant":
-        verdict_text = "<b><font color='#b45309'>⚠ PARTIAL COMPLIANCE — DEFECTS FOUND</font></b>"
+        verdict_text = "<b><font color='#d97706'>⚠ PARTIAL COMPLIANCE — DEFECTS FOUND</font></b>"
         verdict_bg = colors.HexColor("#fffbeb")
     else:
-        verdict_text = "<b><font color='#475569'>? INCONCLUSIVE — INSUFFICIENT LABEL EVIDENCE</font></b>"
+        verdict_text = "<b><font color='#64748b'>? INCONCLUSIVE — INSUFFICIENT LABEL EVIDENCE</font></b>"
         verdict_bg = colors.HexColor("#f8fafc")
 
     summary_data = [
         [
             Paragraph("<b>Inspection Reference Number:</b>", style_cell),
-            Paragraph(f"<font color='#065f46'><b>{inspection.inspection_number}</b></font>", style_cell_bold),
+            Paragraph(f"<font color='#0f172a'><b>{inspection.inspection_number}</b></font>", style_cell_bold),
             Paragraph("<b>Product Identity:</b>", style_cell),
             Paragraph(inspection.product.name if inspection.product else "Not Declared", style_cell_bold),
         ],
@@ -244,10 +258,10 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
 
     matrix_rows = [
         [
-            Paragraph("<b>Clause</b>", style_cell_bold),
-            Paragraph("<b>Statutory Declaration Requirement</b>", style_cell_bold),
-            Paragraph("<b>Declared Value on Package</b>", style_cell_bold),
-            Paragraph("<b>Verification Result</b>", style_cell_bold),
+            Paragraph("<b>Clause</b>", style_th_green),
+            Paragraph("<b>Statutory Declaration Requirement</b>", style_th_green),
+            Paragraph("<b>Declared Value on Package</b>", style_th_green),
+            Paragraph("<b>Verification Result</b>", style_th_green),
         ]
     ]
 
@@ -265,14 +279,14 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
             if matched_decl.unit:
                 val_text += f" ({matched_decl.unit})"
             val_text += f" <font color='#64748b'>[{matched_decl.confidence:.0f}% confidence]</font>"
-            status_badge = "<font color='#047857'><b>VERIFIED</b></font>"
+            status_badge = "<font color='#16a34a'><b>VERIFIED</b></font>"
         else:
             if outcome_val == "inconclusive":
                 val_text = "<font color='#64748b'><i>Not Decoded / Unreadable from submitted images</i></font>"
-                status_badge = "<font color='#b45309'><b>UNRESOLVED</b></font>"
+                status_badge = "<font color='#d97706'><b>UNRESOLVED</b></font>"
             else:
-                val_text = "<font color='#be123c'><b>NOT DECLARED / MISSING</b></font>"
-                status_badge = "<font color='#be123c'><b>BREACH</b></font>"
+                val_text = "<font color='#ef4444'><b>NOT DECLARED / MISSING</b></font>"
+                status_badge = "<font color='#ef4444'><b>BREACH</b></font>"
 
         matrix_rows.append([
             Paragraph(f"<b>Rule {clause}</b>", style_cell),
@@ -283,9 +297,9 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
 
     matrix_table = Table(matrix_rows, colWidths=[24 * mm, 56 * mm, 74 * mm, 26 * mm])
     matrix_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#064e3b")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f0fdf4")),
         ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+        ("LINEBELOW", (0, 0), (-1, 0), 1.0, colors.HexColor("#86efac")),
         ("TOPPADDING", (0, 0), (-1, -1), 4),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -338,8 +352,8 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
             colWidths=[180 * mm]
         )
         findings_box.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#ecfdf5")),
-            ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#a7f3d0")),
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f0fdf4")),
+            ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#bbf7d0")),
             ("TOPPADDING", (0, 0), (-1, -1), 6),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
         ]))
@@ -347,26 +361,27 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
     else:
         # List distinct violations
         v_rows = [[
-            Paragraph("<b>Rule Code</b>", style_cell_bold),
-            Paragraph("<b>Infraction Description & Penal Clause</b>", style_cell_bold),
-            Paragraph("<b>Action Required</b>", style_cell_bold),
+            Paragraph("<b>Rule Code</b>", style_th_red),
+            Paragraph("<b>Infraction Description & Penal Clause</b>", style_th_red),
+            Paragraph("<b>Action Required</b>", style_th_red),
         ]]
         for idx, v in enumerate(unique_violations[:6]):
             res_str = v.result.value if hasattr(v.result, "value") else str(v.result)
             v_rows.append([
                 Paragraph(f"Rule Breach #{idx+1}", style_cell_bold),
                 Paragraph(f"{v.explanation} (<i>Actionable under Section 36(1) of LM Act, 2009</i>)", style_cell),
-                Paragraph("<font color='#be123c'><b>Notice of Offence</b></font>", style_cell),
+                Paragraph("<font color='#ef4444'><b>Notice of Offence</b></font>", style_cell),
             ])
 
         v_table = Table(v_rows, colWidths=[30 * mm, 115 * mm, 35 * mm])
         v_table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#be123c")),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#fef2f2")),
             ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+            ("LINEBELOW", (0, 0), (-1, 0), 1.0, colors.HexColor("#fca5a5")),
             ("TOPPADDING", (0, 0), (-1, -1), 4),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#fff1f2")]),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#fffafa")]),
         ]))
         story.append(v_table)
 
@@ -391,7 +406,7 @@ def build_inspection_pdf(inspection: models.Inspection) -> bytes:
         ],
         [
             Paragraph(
-                f"<b>SHA-256 Evidence Seal:</b> <font face='Courier' color='#065f46'>{sha256_hash}</font><br/>"
+                f"<b>SHA-256 Evidence Seal:</b> <font face='Courier' color='#334155'>{sha256_hash}</font><br/>"
                 f"<b>Digital Timestamp:</b> {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')} · System ID: DCA-LM-INSPECT-01",
                 style_legal
             )

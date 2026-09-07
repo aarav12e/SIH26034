@@ -15,7 +15,7 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 def stats(
     response: Response,
     db: Session = Depends(get_db),
-    user: models.User = Depends(require_role("admin", "inspector")),
+    user: models.User = Depends(require_role("admin", "inspector", "consumer")),
 ):
     response.headers["Cache-Control"] = "public, max-age=15, stale-while-revalidate=15"
     cache_key = f"dashboard:stats:{user.id}:{user.role}"
@@ -24,7 +24,7 @@ def stats(
         return cached_val
 
     q = db.query(models.Inspection)
-    if user.role == models.UserRole.inspector:
+    if user.role in (models.UserRole.inspector, models.UserRole.consumer):
         q = q.filter(models.Inspection.inspector_id == user.id)
     total = q.count()
 
@@ -32,7 +32,7 @@ def stats(
         return q.filter(models.Inspection.outcome == val).count()
 
     pending_query = db.query(models.Declaration).filter(models.Declaration.review_status == models.ReviewStatus.requires_review)
-    if user.role == models.UserRole.inspector:
+    if user.role in (models.UserRole.inspector, models.UserRole.consumer):
         pending_query = pending_query.join(models.Inspection).filter(models.Inspection.inspector_id == user.id)
     pending_review = pending_query.count()
 
@@ -52,22 +52,28 @@ def stats(
 def enforcement_activity(
     response: Response,
     db: Session = Depends(get_db),
-    user: models.User = Depends(require_role("admin", "inspector")),
+    user: models.User = Depends(require_role("admin", "inspector", "consumer")),
 ):
     response.headers["Cache-Control"] = "public, max-age=30"
-    cache_key = "dashboard:enforcement:activity"
+    cache_key = f"dashboard:enforcement:activity:{user.id}:{user.role}"
     cached_val = cache_engine.get(cache_key)
     if cached_val is not None:
         return cached_val
 
-    total_violations = db.query(models.Violation).filter(models.Violation.result == models.ComplianceOutcome.non_compliant).count()
-    reviewed_violations = db.query(models.Violation).filter(
+    violations_q = db.query(models.Violation).filter(models.Violation.result == models.ComplianceOutcome.non_compliant)
+    reviewed_q = db.query(models.Violation).filter(
         models.Violation.result == models.ComplianceOutcome.non_compliant,
         models.Violation.reviewed == True,
-    ).count()
+    )
+    if user.role in (models.UserRole.inspector, models.UserRole.consumer):
+        violations_q = violations_q.join(models.Inspection).filter(models.Inspection.inspector_id == user.id)
+        reviewed_q = reviewed_q.join(models.Inspection).filter(models.Inspection.inspector_id == user.id)
+
+    total_violations = violations_q.count()
+    reviewed_violations = reviewed_q.count()
     pending_enforcement = total_violations - reviewed_violations
 
-    top_violations = (
+    top_v_q = (
         db.query(
             models.Rule.code,
             models.Rule.title,
@@ -76,6 +82,12 @@ def enforcement_activity(
         )
         .join(models.Violation, models.Violation.rule_id == models.Rule.id)
         .filter(models.Violation.result == models.ComplianceOutcome.non_compliant)
+    )
+    if user.role in (models.UserRole.inspector, models.UserRole.consumer):
+        top_v_q = top_v_q.join(models.Inspection, models.Violation.inspection_id == models.Inspection.id).filter(models.Inspection.inspector_id == user.id)
+
+    top_violations = (
+        top_v_q
         .group_by(models.Rule.code, models.Rule.title, models.Rule.severity)
         .order_by(func.count(models.Violation.id).desc())
         .limit(10)
@@ -83,12 +95,18 @@ def enforcement_activity(
     )
 
     seven_days_ago = datetime.utcnow() - timedelta(days=7)
-    recent_inspections = (
+    recent_q = (
         db.query(
             cast(models.Inspection.created_at, Date).label("date"),
             func.count(models.Inspection.id).label("count")
         )
         .filter(models.Inspection.created_at >= seven_days_ago)
+    )
+    if user.role in (models.UserRole.inspector, models.UserRole.consumer):
+        recent_q = recent_q.filter(models.Inspection.inspector_id == user.id)
+
+    recent_inspections = (
+        recent_q
         .group_by(cast(models.Inspection.created_at, Date))
         .order_by(cast(models.Inspection.created_at, Date))
         .all()

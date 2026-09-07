@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "platforms": [
       "android",
       "ios"
@@ -13,7 +13,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#080C14"
+      "backgroundColor": "#F8FAFC"
     },
     "ios": {
       "supportsTablet": true
@@ -22,7 +22,7 @@
       "package": "com.nirikshan.ai",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#080C14"
+        "backgroundColor": "#F8FAFC"
       }
     },
     "plugins": [

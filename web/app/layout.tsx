@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="bg-slate-50 text-slate-900 antialiased selection:bg-forest-100 selection:text-forest-900">
+      <body className="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-forest-100 selection:text-forest-900 min-h-screen">
         <Providers>
           <PageTransition>{children}</PageTransition>
         </Providers>
@@ -19,3 +19,5 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     </html>
   );
 }
+
+

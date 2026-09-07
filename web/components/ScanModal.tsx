@@ -428,8 +428,11 @@ export default function ScanModal({
   }
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+
+    if (fileList.length === 1) {
+      const file = fileList[0];
       setUploadedFileName(file.name);
       const previewUrl = URL.createObjectURL(file);
       setUploadedPreview(previewUrl);
@@ -444,6 +447,25 @@ export default function ScanModal({
         console.error("File scan error:", err);
         setScanError(
           err?.response?.data?.detail || "AI verification failed. Check server connection."
+        );
+      } finally {
+        setIsScanning(false);
+      }
+    } else {
+      const filesArray = Array.from(fileList).slice(0, 4);
+      setUploadedFileName(`${filesArray.length} Package Surfaces (${filesArray.map(f => f.name).join(", ")})`);
+      setUploadedPreview(URL.createObjectURL(filesArray[0]));
+      setIsScanning(true);
+      setScanError(null);
+      setLiveResult(null);
+
+      try {
+        const result = await quickScanCommodity(filesArray);
+        setLiveResult(result);
+      } catch (err: any) {
+        console.error("Multi-surface scan error:", err);
+        setScanError(
+          err?.response?.data?.detail || "AI multi-surface verification failed. Check server connection."
         );
       } finally {
         setIsScanning(false);
@@ -839,6 +861,7 @@ export default function ScanModal({
                   type="file"
                   id="file-scan-upload"
                   accept="image/*"
+                  multiple
                   className="hidden"
                   onChange={handleFileUpload}
                 />
@@ -850,10 +873,10 @@ export default function ScanModal({
                     <Upload size={24} />
                   </div>
                   <span className="text-sm font-bold text-forest-900">
-                    {uploadedFileName ? `Selected File: ${uploadedFileName}` : "Click to select packaging label photo"}
+                    {uploadedFileName ? `Selected: ${uploadedFileName}` : "Click to select package photo(s)"}
                   </span>
                   <span className="text-xs text-slate-500">
-                    Supports JPEG, PNG, WEBP (front packaging, back statutory label panel)
+                    Select 1 to 4 images (Front PDP, Back Panel, Side Panels) for full 360° AI statutory audit
                   </span>
                 </label>
               </div>

@@ -1,267 +1,443 @@
 /**
- * NirikshanAI — Root Navigation
+ * NirikshanAI — Root Navigation & Role-Based Workspaces
  *
- * Structure:
- *   Login (full-screen, no tab bar)
- *     └── Main (bottom tab navigator)
- *           ├── Home (inspection list)
- *           ├── NewInspection
- *           ├── Profile
- *           └── [Modal stack — no tab bar]
- *                 ├── Capture
- *                 └── Review
- *
- * Bottom Tab Bar design:
- * - Deep navy background (#0D1527)
- * - Electric blue active indicator
- * - Unicode icons (no external icon pack dependency)
- * - Safe area aware
+ * Scoped Experiences:
+ *   1. Supervisor (admin):
+ *      Dashboard (Overview & Analytics) | All Cases | Scan & Check (FAB) | Public Grievances | Profile
+ *   2. Field Officer (inspector):
+ *      My Cases | Violations Monitor | Scan & Check (FAB) | Statutory Rules | Profile
+ *   3. Public / Citizen (consumer):
+ *      Scan & Check (AI Food & Compliance) | My Complaints | Nutri-Score Guide | Profile
  */
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, Platform } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { StatusBar } from "expo-status-bar";
+import * as SecureStore from "expo-secure-store";
 
 import LoginScreen from "./screens/LoginScreen";
 import HomeScreen from "./screens/HomeScreen";
+import DashboardScreen from "./screens/DashboardScreen";
+import ScanCheckScreen from "./screens/ScanCheckScreen";
 import NewInspectionScreen from "./screens/NewInspectionScreen";
 import CaptureScreen from "./screens/CaptureScreen";
 import ReviewScreen from "./screens/ReviewScreen";
 import ProfileScreen from "./screens/ProfileScreen";
-import { Colors, Typography, Radius } from "./lib/theme";
+import ViolationsScreen from "./screens/ViolationsScreen";
+import ProductsScreen from "./screens/ProductsScreen";
+import RulesScreen from "./screens/RulesScreen";
+import ComplaintsScreen from "./screens/ComplaintsScreen";
+import HealthGuideScreen from "./screens/HealthGuideScreen";
+import { Colors, Typography, Radius, Spacing } from "./lib/theme";
 
-// ── Type definitions ────────────────────────────────────────────────────────
+// ── Type definitions ─────────────────────────────────────────────────────────
 
 export type RootStackParamList = {
   Login: undefined;
-  Main: undefined;
+  Main: { role?: string } | undefined;
+  ScanCheck: undefined;
   Capture: { inspectionId: string };
   Review: { inspectionId: string };
+  Products: undefined;
+  Rules: undefined;
+  Violations: undefined;
+  Dashboard: undefined;
+  Complaints: undefined;
+  HealthGuide: undefined;
 };
 
 export type MainTabParamList = {
   Home: undefined;
+  Dashboard: undefined;
   NewInspection: undefined;
-  ProfileTab: undefined; // Must match Tab.Screen name below
+  ViolationsTab: undefined;
+  ProfileTab: undefined;
+  ComplaintsTab: undefined;
+  HealthGuideTab: undefined;
+  RulesTab: undefined;
 };
 
-// ── Navigators ───────────────────────────────────────────────────────────────
+// ── Navigators ────────────────────────────────────────────────────────────────
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-// ── Tab Icons ─────────────────────────────────────────────────────────────────
+// ── Tab icon (zero font-loader dependency) ────────────────────────────────────
 
-function TabIcon({ icon, label, focused }: { icon: string; label: string; focused: boolean }) {
+type TabIconProps = { label: string; emoji: string; focused: boolean; isFab?: boolean };
+
+function TabIcon({ label, emoji, focused, isFab }: TabIconProps) {
+  if (isFab) {
+    return (
+      <View style={[fabStyles.fab, focused && fabStyles.fabActive]}>
+        <Text style={fabStyles.fabText}>📷</Text>
+      </View>
+    );
+  }
   return (
-    <View style={[tabStyles.iconWrap, focused && tabStyles.iconWrapActive]}>
-      <Text style={[tabStyles.icon, focused && tabStyles.iconActive]}>{icon}</Text>
-      <Text style={[tabStyles.label, focused && tabStyles.labelActive]}>{label}</Text>
+    <View style={[tabIconStyles.wrap, focused && tabIconStyles.wrapActive]}>
+      <Text style={tabIconStyles.emoji}>{emoji}</Text>
+      <Text style={[tabIconStyles.label, focused && tabIconStyles.labelActive]}>{label}</Text>
     </View>
   );
 }
 
-const tabStyles = StyleSheet.create({
-  iconWrap: {
+const fabStyles = StyleSheet.create({
+  fab: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: Colors.accent,
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 6,
-    paddingHorizontal: 16,
-    borderRadius: Radius.lg,
-    gap: 3,
+    marginBottom: 14,
+    shadowColor: Colors.accent,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 8,
   },
-  iconWrapActive: {
-    backgroundColor: Colors.accentGlow,
+  fabActive: {
+    backgroundColor: Colors.brandGradient1,
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    elevation: 12,
   },
-  icon: {
-    fontSize: 22,
-    opacity: 0.5,
-  },
-  iconActive: {
-    opacity: 1,
-  },
-  label: {
-    fontSize: 10,
-    color: Colors.navInactive,
-    fontWeight: Typography.medium,
-    letterSpacing: 0.3,
-  },
-  labelActive: {
-    color: Colors.navActive,
-    fontWeight: Typography.semibold,
-  },
+  fabText: { fontSize: 24, lineHeight: 28 },
+  fabTextActive: { color: "#FFFFFF" },
 });
 
-// ── Main Tab Navigator ────────────────────────────────────────────────────────
+const tabIconStyles = StyleSheet.create({
+  wrap: {
+    alignItems: "center",
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: Radius.lg,
+    gap: 2,
+  },
+  wrapActive: { backgroundColor: "rgba(37,99,235,0.08)" },
+  emoji: { fontSize: 20, lineHeight: 24 },
+  label: {
+    fontSize: 9,
+    color: Colors.navInactive,
+    fontWeight: Typography.semibold,
+    letterSpacing: 0.2,
+  },
+  labelActive: { color: Colors.navActive, fontWeight: Typography.bold },
+});
 
-function MainTabs() {
+// ── Shared Header Title ───────────────────────────────────────────────────────
+
+function HeaderTitle({ role }: { role: string }) {
+  const subtitle =
+    role === "consumer"
+      ? "Consumer Protection & Nutri-Score"
+      : role === "admin"
+      ? "Supervisor Command & Redressal"
+      : "Legal Metrology Field Inspection";
+
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerStyle: {
-          backgroundColor: Colors.bgCard,
-          borderBottomWidth: 1,
-          borderBottomColor: Colors.border,
-          elevation: 0,
-          shadowOpacity: 0,
-        } as any,
-        headerTitleStyle: {
-          color: Colors.textPrimary,
-          fontSize: Typography.lg,
-          fontWeight: Typography.bold,
-        },
-        headerTintColor: Colors.accent,
-        tabBarStyle: {
-          backgroundColor: Colors.navBg,
-          borderTopWidth: 1,
-          borderTopColor: Colors.navBorder,
-          height: Platform.OS === "ios" ? 82 : 62,
-          paddingBottom: Platform.OS === "ios" ? 20 : 8,
-          paddingTop: 8,
-          elevation: 20,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.4,
-          shadowRadius: 12,
-        },
-        tabBarShowLabel: false,
-        tabBarHideOnKeyboard: true,
-      }}
-    >
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{
-          title: "My Inspections",
-          headerTitle: () => (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <View style={headerStyles.logoMark}>
-                <Text style={headerStyles.logoText}>NAI</Text>
-              </View>
-              <View>
-                <Text style={headerStyles.title}>NirikshanAI</Text>
-                <Text style={headerStyles.subtitle}>Legal Metrology Inspection</Text>
-              </View>
-            </View>
-          ),
-          tabBarIcon: ({ focused }) => (
-            <TabIcon icon="📋" label="Inspections" focused={focused} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="NewInspection"
-        component={NewInspectionScreen}
-        options={{
-          title: "New Inspection",
-          tabBarIcon: ({ focused }) => (
-            <View style={[newTabStyles.fab, focused && newTabStyles.fabActive]}>
-              <Text style={newTabStyles.fabIcon}>＋</Text>
-            </View>
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="ProfileTab"
-        component={ProfileScreen}
-        options={{
-          title: "Profile",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon icon="👤" label="Profile" focused={focused} />
-          ),
-        }}
-      />
-    </Tab.Navigator>
+    <View style={headerStyles.row}>
+      <View style={headerStyles.logoBox}>
+        <Text style={headerStyles.logoText}>🛡</Text>
+      </View>
+      <View>
+        <Text style={headerStyles.title}>NirikshanAI</Text>
+        <Text style={headerStyles.subtitle}>{subtitle}</Text>
+      </View>
+    </View>
   );
 }
 
 const headerStyles = StyleSheet.create({
-  logoMark: {
-    width: 32,
-    height: 32,
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  logoBox: {
+    width: 30,
+    height: 30,
     borderRadius: 8,
     backgroundColor: Colors.accent,
     alignItems: "center",
     justifyContent: "center",
   },
-  logoText: { color: "#fff", fontWeight: Typography.bold, fontSize: 13, letterSpacing: 0.5 },
+  logoText: { fontSize: 16 },
   title: { color: Colors.textPrimary, fontSize: Typography.md, fontWeight: Typography.bold },
-  subtitle: { color: Colors.textMuted, fontSize: 10 },
+  subtitle: { color: Colors.textSecondary, fontSize: 10 },
 });
 
-const newTabStyles = StyleSheet.create({
-  fab: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: Colors.bgElevated,
-    borderWidth: 2,
-    borderColor: Colors.borderStrong,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 8,
-  },
-  fabActive: {
-    backgroundColor: Colors.accent,
-    borderColor: Colors.accent,
-    shadowColor: Colors.accent,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 12,
-    elevation: 12,
-  },
-  fabIcon: {
-    color: Colors.textPrimary,
-    fontSize: 26,
-    lineHeight: 30,
-    marginTop: 2,
-  },
-});
+// ── Role-Based Main Tabs ───────────────────────────────────────────────────────
+
+function MainTabs({ route }: any) {
+  const [userRole, setUserRole] = useState<string>(route?.params?.role || "inspector");
+
+  useEffect(() => {
+    SecureStore.getItemAsync("lm_user").then((str) => {
+      if (str) {
+        try {
+          const u = JSON.parse(str);
+          if (u?.role) setUserRole(u.role);
+        } catch {}
+      }
+    });
+  }, [route?.params?.role]);
+
+  const isConsumer = userRole === "consumer";
+  const isSupervisor = userRole === "admin";
+
+  return (
+    <Tab.Navigator
+      key={userRole} // Forces tab layout recalculation when role switches
+      screenOptions={{
+        headerStyle: {
+          backgroundColor: Colors.bgCard,
+          borderBottomWidth: 1,
+          borderBottomColor: Colors.border,
+          elevation: 1,
+          shadowColor: "#64748B",
+          shadowOpacity: 0.05,
+          shadowRadius: 4,
+        } as any,
+        headerTitleStyle: { color: Colors.textPrimary },
+        headerTintColor: Colors.accent,
+        tabBarStyle: {
+          backgroundColor: Colors.navBg,
+          borderTopWidth: 1,
+          borderTopColor: Colors.navBorder,
+          height: Platform.OS === "ios" ? 84 : 66,
+          paddingBottom: Platform.OS === "ios" ? 22 : 8,
+          paddingTop: 4,
+          elevation: 8,
+          shadowColor: "#64748B",
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.08,
+          shadowRadius: 8,
+        },
+        tabBarShowLabel: false,
+        tabBarHideOnKeyboard: true,
+        tabBarActiveTintColor: Colors.navActive,
+        tabBarInactiveTintColor: Colors.navInactive,
+        headerTitle: () => <HeaderTitle role={userRole} />,
+      }}
+    >
+      {isConsumer ? (
+        // ── Public / Citizen Tabs ──
+        <>
+          <Tab.Screen
+            name="NewInspection"
+            component={ScanCheckScreen}
+            options={{
+              title: "Scan & Check",
+              tabBarIcon: ({ focused }) => <TabIcon emoji="" label="" focused={focused} isFab />,
+            }}
+          />
+          <Tab.Screen
+            name="ComplaintsTab"
+            component={ComplaintsScreen}
+            options={{
+              title: "My Complaints",
+              tabBarIcon: ({ focused }) => (
+                <TabIcon emoji="📑" label="Complaints" focused={focused} />
+              ),
+            }}
+          />
+          <Tab.Screen
+            name="HealthGuideTab"
+            component={HealthGuideScreen}
+            options={{
+              title: "Health & Nutri-Score",
+              tabBarIcon: ({ focused }) => (
+                <TabIcon emoji="🥗" label="Nutri-Score" focused={focused} />
+              ),
+            }}
+          />
+          <Tab.Screen
+            name="ProfileTab"
+            component={ProfileScreen}
+            options={{
+              title: "Profile",
+              tabBarIcon: ({ focused }) => (
+                <TabIcon emoji="👤" label="Profile" focused={focused} />
+              ),
+            }}
+          />
+        </>
+      ) : isSupervisor ? (
+        // ── Supervisor Tabs ──
+        <>
+          <Tab.Screen
+            name="Dashboard"
+            component={DashboardScreen}
+            options={{
+              title: "Dashboard",
+              tabBarIcon: ({ focused }) => (
+                <TabIcon emoji="⊞" label="Dashboard" focused={focused} />
+              ),
+            }}
+          />
+          <Tab.Screen
+            name="Home"
+            component={HomeScreen}
+            options={{
+              title: "All Cases",
+              tabBarIcon: ({ focused }) => (
+                <TabIcon emoji="📋" label="All Cases" focused={focused} />
+              ),
+            }}
+          />
+          <Tab.Screen
+            name="NewInspection"
+            component={ScanCheckScreen}
+            options={{
+              title: "Scan & Check",
+              tabBarIcon: ({ focused }) => <TabIcon emoji="" label="" focused={focused} isFab />,
+            }}
+          />
+          <Tab.Screen
+            name="ComplaintsTab"
+            component={ComplaintsScreen}
+            options={{
+              title: "Public Grievances",
+              tabBarIcon: ({ focused }) => (
+                <TabIcon emoji="⚖️" label="Grievances" focused={focused} />
+              ),
+            }}
+          />
+          <Tab.Screen
+            name="ProfileTab"
+            component={ProfileScreen}
+            options={{
+              title: "Profile",
+              tabBarIcon: ({ focused }) => (
+                <TabIcon emoji="👤" label="Profile" focused={focused} />
+              ),
+            }}
+          />
+        </>
+      ) : (
+        // ── Field Officer Tabs ──
+        <>
+          <Tab.Screen
+            name="Home"
+            component={HomeScreen}
+            options={{
+              title: "My Cases",
+              tabBarIcon: ({ focused }) => (
+                <TabIcon emoji="📋" label="My Cases" focused={focused} />
+              ),
+            }}
+          />
+          <Tab.Screen
+            name="ViolationsTab"
+            component={ViolationsScreen}
+            options={{
+              title: "Violations",
+              tabBarIcon: ({ focused }) => (
+                <TabIcon emoji="⚠" label="Violations" focused={focused} />
+              ),
+            }}
+          />
+          <Tab.Screen
+            name="NewInspection"
+            component={ScanCheckScreen}
+            options={{
+              title: "Scan & Check",
+              tabBarIcon: ({ focused }) => <TabIcon emoji="" label="" focused={focused} isFab />,
+            }}
+          />
+          <Tab.Screen
+            name="RulesTab"
+            component={RulesScreen}
+            options={{
+              title: "Statutory Rules",
+              tabBarIcon: ({ focused }) => <TabIcon emoji="📖" label="Rules" focused={focused} />,
+            }}
+          />
+          <Tab.Screen
+            name="ProfileTab"
+            component={ProfileScreen}
+            options={{
+              title: "Profile",
+              tabBarIcon: ({ focused }) => (
+                <TabIcon emoji="👤" label="Profile" focused={focused} />
+              ),
+            }}
+          />
+        </>
+      )}
+    </Tab.Navigator>
+  );
+}
 
 // ── Root Stack ────────────────────────────────────────────────────────────────
 
 export default function App() {
   return (
     <NavigationContainer>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack.Navigator
         initialRouteName="Login"
         screenOptions={{
           headerStyle: { backgroundColor: Colors.bgCard },
-          headerTitleStyle: { color: Colors.textPrimary, fontSize: Typography.lg, fontWeight: Typography.bold },
+          headerTitleStyle: {
+            color: Colors.textPrimary,
+            fontSize: Typography.lg,
+            fontWeight: Typography.bold,
+          },
           headerTintColor: Colors.accent,
           contentStyle: { backgroundColor: Colors.bg },
           headerShadowVisible: false,
           headerBackTitleVisible: false,
         }}
       >
+        <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
         <Stack.Screen
-          name="Login"
-          component={LoginScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="Main"
-          component={MainTabs}
-          options={{ headerShown: false }}
+          name="ScanCheck"
+          component={ScanCheckScreen}
+          options={{ title: "Scan & Check" }}
         />
         <Stack.Screen
           name="Capture"
           component={CaptureScreen}
-          options={{
-            title: "Capture Evidence",
-            headerStyle: { backgroundColor: Colors.bgCard } as any,
-          }}
+          options={{ title: "Capture Evidence" }}
         />
         <Stack.Screen
           name="Review"
           component={ReviewScreen}
-          options={{
-            title: "Review Findings",
-            headerStyle: { backgroundColor: Colors.bgCard } as any,
-          }}
+          options={{ title: "Review Findings" }}
+        />
+        <Stack.Screen
+          name="Products"
+          component={ProductsScreen}
+          options={{ title: "Products Registry" }}
+        />
+        <Stack.Screen
+          name="Rules"
+          component={RulesScreen}
+          options={{ title: "Statutory Rules" }}
+        />
+        <Stack.Screen
+          name="Violations"
+          component={ViolationsScreen}
+          options={{ title: "Violations Monitor" }}
+        />
+        <Stack.Screen
+          name="Dashboard"
+          component={DashboardScreen}
+          options={{ title: "Dashboard" }}
+        />
+        <Stack.Screen
+          name="Complaints"
+          component={ComplaintsScreen}
+          options={{ title: "Public Grievances" }}
+        />
+        <Stack.Screen
+          name="HealthGuide"
+          component={HealthGuideScreen}
+          options={{ title: "Nutri-Score Guide" }}
         />
       </Stack.Navigator>
     </NavigationContainer>

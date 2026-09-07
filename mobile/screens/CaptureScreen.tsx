@@ -170,7 +170,7 @@ export default function CaptureScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={Colors.bg} />
+      <StatusBar barStyle="dark-content" backgroundColor={Colors.bg} />
 
       {/* Top Protocol Progress */}
       <View style={styles.protocolHeader}>
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.xxs,
     fontWeight: Typography.bold,
   },
-  surfaceCodeActive: { color: Colors.accentLight },
+  surfaceCodeActive: { color: Colors.accent },
   checkMark: { color: Colors.compliant, fontWeight: Typography.bold, fontSize: 13 },
   surfacePillTitle: {
     color: Colors.textPrimary,
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.accentGlow,
   },
   targetBannerText: {
-    color: Colors.accentLight,
+    color: Colors.accent,
     fontSize: Typography.xs,
     fontWeight: Typography.semibold,
   },
@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     width: "100%",
     borderWidth: 1,
-    borderColor: Colors.accentLight,
+    borderColor: Colors.accent,
     ...Shadow.glowAccent,
   },
   shutterRingOuter: {
@@ -656,7 +656,7 @@ const styles = StyleSheet.create({
     height: 58,
     borderRadius: 29,
     borderWidth: 2,
-    borderColor: Colors.accentLight,
+    borderColor: Colors.accent,
     alignItems: "center",
     justifyContent: "center",
     marginRight: Spacing.md,

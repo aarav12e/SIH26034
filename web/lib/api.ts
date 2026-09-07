@@ -123,11 +123,21 @@ export interface DashboardStats {
   pending_review: number;
 }
 
-// ---- API Calls ----
-
 export async function login(email: string, password: string) {
   const { data } = await api.post("/auth/login", { email, password });
   return data as { access_token: string; user: UserOut };
+}
+
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  full_name: string;
+  role: "admin" | "inspector" | "consumer";
+}
+
+export async function registerUser(payload: RegisterPayload) {
+  const { data } = await api.post<UserOut>("/auth/register", payload);
+  return data;
 }
 
 export async function fetchInspections(search?: string) {
@@ -217,9 +227,19 @@ export interface QuickScanResult {
   usp_math_audit?: UspMathAudit;
 }
 
-export async function quickScanCommodity(fileOrBlob: File | Blob, filename = "capture.jpg"): Promise<QuickScanResult> {
+export async function quickScanCommodity(
+  fileOrBlob: File | Blob | Array<File | Blob>,
+  filename = "capture.jpg"
+): Promise<QuickScanResult> {
   const formData = new FormData();
-  formData.append("file", fileOrBlob, filename);
+  if (Array.isArray(fileOrBlob)) {
+    fileOrBlob.forEach((item, idx) => {
+      const name = item instanceof File ? item.name : `surface_${idx + 1}.jpg`;
+      formData.append("files", item, name);
+    });
+  } else {
+    formData.append("file", fileOrBlob, filename);
+  }
 
   const { data } = await api.post<QuickScanResult>("/inspections/quick-scan", formData, {
     headers: {

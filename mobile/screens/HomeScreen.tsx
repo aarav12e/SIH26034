@@ -110,14 +110,14 @@ export default function HomeScreen({ navigation }: Props) {
         style={styles.startInspectionBtn}
         onPress={() => navigation.navigate("NewInspection")}
       >
-        <Text style={styles.startInspectionBtnText}>+ Start New Inspection</Text>
+        <Text style={styles.startInspectionBtnText}>📷 Scan & Check Product</Text>
       </TouchableOpacity>
     </View>
   );
 
   return (
     <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={Colors.bgCard} />
+      <StatusBar barStyle="dark-content" backgroundColor={Colors.bgCard} />
 
       {/* Executive Command Header */}
       <View style={styles.statsHeader}>
@@ -131,7 +131,7 @@ export default function HomeScreen({ navigation }: Props) {
             onPress={() => navigation.navigate("NewInspection")}
             activeOpacity={0.8}
           >
-            <Text style={styles.newHeaderBtnText}>+ New</Text>
+            <Text style={styles.newHeaderBtnText}>📷 Scan & Check</Text>
           </TouchableOpacity>
         </View>
 
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   headerAgency: {
-    color: Colors.accentLight,
+    color: Colors.accent,
     fontSize: Typography.xxs,
     fontWeight: Typography.bold,
     letterSpacing: 1.1,

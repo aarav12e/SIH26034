@@ -1,75 +1,68 @@
 /**
- * StatusBadge — DaisyUI `badge` equivalent for React Native.
- * Renders colour-coded outcome/status pills.
+ * StatusBadge — Compliance status badge with Icon
  */
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { Colors, Typography, Radius, Spacing } from "../lib/theme";
-
-const STATUS_MAP: Record<string, { color: string; bg: string; label: string }> = {
-  // Inspection outcomes
-  compliant:           { color: Colors.compliant,       bg: Colors.compliantBg,       label: "Compliant" },
-  non_compliant:       { color: Colors.nonCompliant,    bg: Colors.nonCompliantBg,    label: "Non-Compliant" },
-  partially_compliant: { color: Colors.partialCompliant,bg: Colors.partialCompliantBg,label: "Partial" },
-  inconclusive:        { color: Colors.inconclusive,    bg: Colors.inconclusiveBg,    label: "Inconclusive" },
-  // Inspection statuses
-  draft:               { color: Colors.textSecondary,   bg: Colors.bgMuted,           label: "Draft" },
-  in_progress:         { color: Colors.accentLight,     bg: Colors.accentGlow,        label: "In Progress" },
-  submitted:           { color: Colors.partialCompliant,bg: Colors.partialCompliantBg,label: "Submitted" },
-  finalized:           { color: Colors.compliant,       bg: Colors.compliantBg,       label: "Finalized" },
-  // Review statuses
-  auto_verified:       { color: Colors.compliant,       bg: Colors.compliantBg,       label: "Auto-verified" },
-  requires_review:     { color: Colors.partialCompliant,bg: Colors.partialCompliantBg,label: "Needs Review" },
-  reviewed_confirmed:  { color: Colors.compliant,       bg: Colors.compliantBg,       label: "Confirmed" },
-  reviewed_corrected:  { color: Colors.accentLight,     bg: Colors.accentGlow,        label: "Corrected" },
-  // Rule outcomes
-  pass:                { color: Colors.compliant,       bg: Colors.compliantBg,       label: "Pass" },
-  fail:                { color: Colors.nonCompliant,    bg: Colors.nonCompliantBg,    label: "Fail" },
-};
+import { Icon } from "./Icon";
+import { Colors, Typography, Radius } from "../lib/theme";
 
 interface StatusBadgeProps {
   status: string;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md";
 }
 
+const CONFIG: Record<string, { color: string; bg: string; border: string; label: string; icon: string }> = {
+  compliant: {
+    color: Colors.compliant, bg: Colors.compliantBg, border: Colors.compliantBorder,
+    label: "Compliant", icon: "checkmark-circle",
+  },
+  non_compliant: {
+    color: Colors.nonCompliant, bg: Colors.nonCompliantBg, border: Colors.nonCompliantBorder,
+    label: "Violation", icon: "close-circle",
+  },
+  partially_compliant: {
+    color: Colors.partialCompliant, bg: Colors.partialCompliantBg, border: Colors.partialCompliantBorder,
+    label: "Partial", icon: "alert-circle",
+  },
+  inconclusive: {
+    color: Colors.inconclusive, bg: Colors.inconclusiveBg, border: Colors.inconclusiveBorder,
+    label: "Inconclusive", icon: "help-circle",
+  },
+  draft: {
+    color: Colors.textMuted, bg: Colors.bgMuted, border: Colors.border,
+    label: "Draft", icon: "document-outline",
+  },
+  pending: {
+    color: Colors.partialCompliant, bg: Colors.partialCompliantBg, border: Colors.partialCompliantBorder,
+    label: "Pending", icon: "time",
+  },
+  finalized: {
+    color: Colors.compliant, bg: Colors.compliantBg, border: Colors.compliantBorder,
+    label: "Finalized", icon: "shield-checkmark",
+  },
+};
+
 export function StatusBadge({ status, size = "md" }: StatusBadgeProps) {
-  const key = status?.toLowerCase().replace(/ /g, "_") ?? "inconclusive";
-  const config = STATUS_MAP[key] ?? { color: Colors.inconclusive, bg: Colors.inconclusiveBg, label: status };
-
-  const sizeStyles = {
-    sm: { paddingHorizontal: 8, paddingVertical: 3, fontSize: Typography.xs },
-    md: { paddingHorizontal: 10, paddingVertical: 4, fontSize: Typography.sm },
-    lg: { paddingHorizontal: 14, paddingVertical: 6, fontSize: Typography.base },
+  const cfg = CONFIG[status] ?? {
+    color: Colors.inconclusive, bg: Colors.inconclusiveBg, border: Colors.inconclusiveBorder,
+    label: status, icon: "ellipse-outline",
   };
+  const iconSize = size === "sm" ? 11 : 13;
+  const fontSize = size === "sm" ? Typography.xxs : Typography.xs;
 
-  const s = sizeStyles[size];
   return (
-    <View
-      style={[
-        styles.badge,
-        {
-          backgroundColor: config.bg,
-          paddingHorizontal: s.paddingHorizontal,
-          paddingVertical: s.paddingVertical,
-          borderColor: config.color + "40",
-        },
-      ]}
-    >
-      <Text style={[styles.text, { color: config.color, fontSize: s.fontSize }]}>
-        {config.label}
-      </Text>
+    <View style={[styles.badge, { backgroundColor: cfg.bg, borderColor: cfg.border }]}>
+      <Icon name={cfg.icon} size={iconSize} color={cfg.color} />
+      <Text style={[styles.label, { color: cfg.color, fontSize }]}>{cfg.label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   badge: {
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    alignSelf: "flex-start",
+    flexDirection: "row", alignItems: "center", gap: 3,
+    paddingHorizontal: 7, paddingVertical: 3,
+    borderRadius: Radius.full, borderWidth: 1,
   },
-  text: {
-    fontWeight: Typography.semibold,
-    letterSpacing: 0.3,
-  },
+  label: { fontWeight: Typography.bold, letterSpacing: 0.2 },
 });

@@ -11,9 +11,9 @@ engine_kwargs = {
 
 if not settings.DATABASE_URL.startswith("sqlite"):
     engine_kwargs.update({
-        "pool_size": 10,
-        "max_overflow": 20,
-        "pool_timeout": 30,
+        "pool_size": 20,       # Supports up to 20 persistent concurrent connections
+        "max_overflow": 40,   # Accommodates concurrent bursts up to 60 connections
+        "pool_timeout": 60,   # Avoids connection timeout under simultaneous load
     })
 else:
     engine_kwargs["connect_args"] = {"check_same_thread": False}

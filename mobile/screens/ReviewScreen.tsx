@@ -138,7 +138,7 @@ export default function ReviewScreen({ route }: Props) {
 
   return (
     <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={Colors.bgCard} />
+      <StatusBar barStyle="dark-content" backgroundColor={Colors.bgCard} />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {loading ? (
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   violationRuleCode: {
-    color: Colors.accentLight,
+    color: Colors.accent,
     fontSize: Typography.xs,
     fontWeight: Typography.bold,
   },

@@ -61,11 +61,11 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
   const navLinks = [
     { name: t("nav_home"), href: "/", icon: Home, authRequired: false },
     { name: t("nav_scan"), href: "#scan", icon: Camera, onClick: onOpenScan, authRequired: false, isScan: true },
-    { name: t("nav_dashboard"), href: "/dashboard", icon: LayoutDashboard, authRequired: false },
-    { name: t("nav_inspections"), href: "/inspections", icon: ClipboardList, authRequired: false },
-    { name: t("nav_violations"), href: "/violations", icon: AlertTriangle, authRequired: false, badge: "Live" },
-    { name: t("nav_products"), href: "/products", icon: Package, authRequired: false },
-    { name: t("nav_rules"), href: "/rules", icon: ScrollText, authRequired: false },
+    { name: t("nav_dashboard"), href: "/dashboard", icon: LayoutDashboard, authRequired: true },
+    { name: t("nav_inspections"), href: "/inspections", icon: ClipboardList, authRequired: true },
+    { name: t("nav_violations"), href: "/violations", icon: AlertTriangle, authRequired: true, badge: "Live" },
+    { name: t("nav_products"), href: "/products", icon: Package, authRequired: true },
+    { name: t("nav_rules"), href: "/rules", icon: ScrollText, authRequired: true },
   ];
 
   return (
@@ -120,6 +120,27 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
                     className="text-xs xl:text-sm font-semibold text-slate-600 hover:text-forest-800 transition-colors py-1 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {link.name}
+                  </button>
+                );
+              }
+
+              if (link.authRequired && !user) {
+                return (
+                  <button
+                    key={link.href + link.name}
+                    type="button"
+                    onClick={() => setLoginModalOpen(true)}
+                    className={clsx(
+                      "inline-flex items-center gap-1 text-xs xl:text-sm font-semibold transition-all py-1 relative whitespace-nowrap shrink-0 text-slate-600 hover:text-forest-800 cursor-pointer"
+                    )}
+                    title="Login required"
+                  >
+                    <span className="whitespace-nowrap">{link.name}</span>
+                    {link.badge && (
+                      <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
+                        {link.badge}
+                      </span>
+                    )}
                   </button>
                 );
               }

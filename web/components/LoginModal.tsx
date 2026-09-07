@@ -109,7 +109,7 @@ export default function LoginModal({ isOpen, onClose, onSuccess }: LoginModalPro
               </span>
               <span className="text-[10px] text-slate-400 font-normal lowercase">tap to autofill & test</span>
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -119,19 +119,18 @@ export default function LoginModal({ isOpen, onClose, onSuccess }: LoginModalPro
                 }}
                 disabled={loading}
                 className={clsx(
-                  "p-3 text-left rounded-2xl border transition-all cursor-pointer group active:scale-[0.98]",
+                  "p-3 text-left rounded-xl border transition-all cursor-pointer group active:scale-[0.98]",
                   email === "inspector@nirikshan.ai"
                     ? "border-forest-500 bg-forest-100/90 ring-2 ring-forest-500/30 shadow-sm"
                     : "border-forest-200 bg-forest-50/70 hover:bg-forest-100 hover:border-forest-400"
                 )}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-extrabold text-forest-850 group-hover:text-forest-950 flex items-center gap-1">
-                    <UserCheck size={14} className="text-forest-700" /> Inspector
+                  <span className="text-xs font-extrabold text-forest-850 group-hover:text-forest-950">
+                    👮‍♂️ Field Inspector
                   </span>
-                  <span className="text-[10px] bg-forest-200/80 text-forest-850 px-1.5 py-0.5 rounded font-mono font-bold">Field</span>
                 </div>
-                <span className="text-[11px] text-slate-600 block truncate">inspector@nirikshan.ai</span>
+                <span className="text-[10px] text-slate-500 block truncate">Market Surveillance</span>
               </button>
 
               <button
@@ -143,19 +142,18 @@ export default function LoginModal({ isOpen, onClose, onSuccess }: LoginModalPro
                 }}
                 disabled={loading}
                 className={clsx(
-                  "p-3 text-left rounded-2xl border transition-all cursor-pointer group active:scale-[0.98]",
+                  "p-3 text-left rounded-xl border transition-all cursor-pointer group active:scale-[0.98]",
                   email === "admin@nirikshan.ai"
                     ? "border-indigo-500 bg-indigo-100/90 ring-2 ring-indigo-500/30 shadow-sm"
                     : "border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 hover:border-indigo-400"
                 )}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-extrabold text-indigo-950 flex items-center gap-1">
-                    <ShieldAlert size={14} className="text-indigo-600" /> Admin
+                  <span className="text-xs font-extrabold text-indigo-950">
+                    👔 Central Admin
                   </span>
-                  <span className="text-[10px] bg-indigo-200/80 text-indigo-900 px-1.5 py-0.5 rounded font-mono font-bold">HQ</span>
                 </div>
-                <span className="text-[11px] text-slate-600 block truncate">admin@nirikshan.ai</span>
+                <span className="text-[10px] text-slate-500 block truncate">Headquarters Controller</span>
               </button>
             </div>
           </div>

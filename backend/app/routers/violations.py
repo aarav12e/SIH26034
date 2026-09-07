@@ -37,8 +37,8 @@ def list_violations(
     """
     q = db.query(models.Violation).join(models.Inspection)
 
-    # Inspectors see only their own
-    if user.role.value == "inspector":
+    # Inspectors and consumers see only their own
+    if user.role.value in ("inspector", "consumer"):
         q = q.filter(models.Inspection.inspector_id == user.id)
 
     if result:

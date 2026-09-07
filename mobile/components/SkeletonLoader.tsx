@@ -35,7 +35,7 @@ export function SkeletonBlock({ width = "100%", height = 16, borderRadius = Radi
           width: width as any,
           height,
           borderRadius,
-          backgroundColor: Colors.bgElevated,
+          backgroundColor: Colors.border,
           opacity,
         },
         style,

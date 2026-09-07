@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Shield } from "lucide-react";
+import { Shield, Scale, Lock, ExternalLink, CheckCircle2 } from "lucide-react";
 
 interface FooterProps {
   onOpenLogin?: () => void;
@@ -16,89 +16,151 @@ export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps
   }
 
   return (
-    <footer className="bg-slate-950 text-slate-400 border-t border-slate-800 text-xs mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
-          <div className="space-y-3 md:col-span-2">
+    <footer className="bg-white text-slate-600 border-t border-slate-200/90 text-xs mt-auto font-sans">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-8 lg:gap-12">
+          {/* Brand & Regulatory Information */}
+          <div className="space-y-4 md:col-span-5">
             <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-forest-800 text-white font-bold">
-                <Shield size={18} />
+              <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-forest-850 text-white shadow-xs">
+                <Shield size={18} className="stroke-[2.2]" />
               </div>
-              <span className="text-base font-black text-white tracking-tight">
-                Nirikshan<span className="text-forest-400">AI</span>
-              </span>
+              <div>
+                <span className="text-base font-extrabold text-slate-900 tracking-tight block leading-tight">
+                  Nirikshan<span className="text-forest-800">AI</span>
+                </span>
+                <span className="text-[11px] text-slate-500 font-medium block">
+                  Legal Metrology Enforcement System
+                </span>
+              </div>
             </div>
-            <p className="text-xs text-slate-400 max-w-md leading-relaxed">
-              Official AI-driven compliance verification platform aligned with the Legal Metrology Act, 2009
+
+            <p className="text-xs text-slate-500 max-w-sm leading-relaxed font-normal">
+              Official statutory compliance verification platform aligned with the Legal Metrology Act, 2009
               and the Legal Metrology (Packaged Commodities) Rules, 2011 (as amended).
             </p>
-            <div className="text-[11px] text-slate-500 pt-2">
-              Department of Consumer Affairs · Government of India
+
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-slate-100/90 border border-slate-200 text-slate-600 text-[11px] font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span>Department of Consumer Affairs · Government of India</span>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <span className="text-xs font-bold text-white uppercase tracking-wider block">Portals</span>
-            <ul className="space-y-1.5 text-slate-400">
+          {/* Regulatory Portals */}
+          <div className="space-y-3 md:col-span-3">
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
+              Enforcement Portals
+            </span>
+            <ul className="space-y-2 text-slate-600">
               <li>
                 <button
                   type="button"
                   onClick={() => handleLink("/dashboard")}
-                  className="hover:text-white transition-colors cursor-pointer text-left"
+                  className="hover:text-forest-850 font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5"
                 >
-                  Inspector & Admin Dashboard
+                  <span>Inspector & Admin Dashboard</span>
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => handleLink("/inspections")}
-                  className="hover:text-white transition-colors cursor-pointer text-left"
+                  className="hover:text-forest-850 font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5"
                 >
-                  Inspection Records & Dossiers
+                  <span>Inspection Records & Dossiers</span>
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => handleLink("/rules")}
-                  className="hover:text-white transition-colors cursor-pointer text-left"
+                  className="hover:text-forest-850 font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5"
                 >
-                  Statutory Rules Repository
+                  <span>Statutory Rules Gazette (PCR 2011)</span>
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => handleLink("/violations")}
-                  className="hover:text-white transition-colors cursor-pointer text-left"
+                  className="hover:text-forest-850 font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5"
                 >
-                  Breach & Violation Queue
+                  <span>Breach & Violation Queue</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => handleLink("/products")}
+                  className="hover:text-forest-850 font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5"
+                >
+                  <span>Commodity Standards Registry</span>
                 </button>
               </li>
             </ul>
           </div>
 
-          <div className="space-y-2">
-            <span className="text-xs font-bold text-white uppercase tracking-wider block">Official Access</span>
-            <p className="text-[11px] text-slate-400">
-              Authorized field officers and administrators only.
-            </p>
-            {onOpenLogin && (
-              <button
-                type="button"
-                onClick={onOpenLogin}
-                className="btn-forest w-full text-xs py-2 rounded-xl cursor-pointer"
-              >
-                Sign In to Console
-              </button>
-            )}
+          {/* Statutory Provisions */}
+          <div className="space-y-3 md:col-span-2">
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
+              Legal Framework
+            </span>
+            <ul className="space-y-2 text-slate-500 font-medium">
+              <li>
+                <span className="hover:text-slate-800 transition-colors block">Rule 6(1) Declarations</span>
+              </li>
+              <li>
+                <span className="hover:text-slate-800 transition-colors block">Second Schedule Packs</span>
+              </li>
+              <li>
+                <span className="hover:text-slate-800 transition-colors block">Section 36 Penalty Slabs</span>
+              </li>
+              <li>
+                <span className="hover:text-slate-800 transition-colors block">Section 65B Evidence Act</span>
+              </li>
+              <li>
+                <span className="hover:text-slate-800 transition-colors block">Compounding Rules</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* Official Access */}
+          <div className="space-y-3 md:col-span-2">
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
+              Official Access
+            </span>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                <Lock size={12} className="text-forest-700" />
+                <span>Restricted Portal</span>
+              </div>
+              <p className="text-[11px] text-slate-500 leading-snug">
+                Authorized field officers and central administrators only.
+              </p>
+              {onOpenLogin && (
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="w-full py-2 px-3 rounded-lg bg-forest-850 hover:bg-forest-900 text-white font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                >
+                  <span>Sign In to Console</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-600">
-          <p>© {new Date().getFullYear()} NirikshanAI. All rights reserved.</p>
-          <p>Certified under Legal Metrology (Packaged Commodities) Rules, 2011.</p>
+        {/* Bottom Sub-Bar */}
+        <div className="mt-12 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 font-normal">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span>© {new Date().getFullYear()} NirikshanAI · Government of India. All rights reserved.</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+            <span>Legal Metrology (Packaged Commodities) Rules, 2011</span>
+            <span className="hidden sm:inline text-slate-300">•</span>
+            <span className="font-mono text-slate-500">SHA-256 Tamper Evident</span>
+          </div>
         </div>
       </div>
     </footer>

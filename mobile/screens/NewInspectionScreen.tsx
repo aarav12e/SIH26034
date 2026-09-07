@@ -86,7 +86,7 @@ export default function NewInspectionScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={Colors.bgCard} />
+      <StatusBar barStyle="dark-content" backgroundColor={Colors.bgCard} />
 
       <View style={styles.header}>
         <Text style={styles.headerAgency}>STATUTORY DOSSIER CREATION</Text>
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     ...Shadow.card,
   },
   cardHeaderTitle: {
-    color: Colors.accentLight,
+    color: Colors.accent,
     fontSize: Typography.xxs,
     fontWeight: Typography.bold,
     letterSpacing: 1,
@@ -319,8 +319,8 @@ const styles = StyleSheet.create({
     fontSize: Typography.sm,
   },
   inputFocused: {
-    borderColor: Colors.accentLight,
-    backgroundColor: Colors.bgElevated,
+    borderColor: Colors.accent,
+    backgroundColor: "#FFFFFF",
   },
   barcodeRow: {
     flexDirection: "row",
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: Colors.accentLight,
+    borderColor: Colors.accent,
   },
   scanBtnIcon: { marginRight: 6, fontSize: 14 },
   scanBtnText: {
