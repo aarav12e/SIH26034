@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { login, registerUser } from "@/lib/api";
@@ -30,6 +30,13 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    const token = localStorage.getItem("lm_token");
+    if (token) {
+      router.replace("/dashboard");
+    }
+  }, [router]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -49,6 +56,8 @@ export default function LoginPage() {
       const data = await login(email.trim().toLowerCase(), password);
       localStorage.setItem("lm_token", data.access_token);
       localStorage.setItem("lm_user", JSON.stringify(data.user));
+      window.dispatchEvent(new Event("storage"));
+      window.dispatchEvent(new CustomEvent("lm_auth_change", { detail: data.user }));
       router.push("/dashboard");
     } catch (err: any) {
       setError(

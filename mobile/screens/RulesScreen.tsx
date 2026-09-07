@@ -22,10 +22,11 @@ import {
   LayoutAnimation,
   Platform,
   UIManager,
+  ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { Icon } from "../components/Icon";
-import { listRules, RuleVersionOut, RuleOut } from "../lib/api";
+import { listRules, RuleVersionOut, RuleOut, FALLBACK_RULE_VERSION } from "../lib/api";
 import { Colors, Typography, Radius, Spacing, Shadow, SeverityConfig } from "../lib/theme";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -47,9 +48,13 @@ export default function RulesScreen() {
     else setLoading(true);
     try {
       const data = await listRules(isRefresh);
-      setRuleVersion(data);
+      if (data && data.rules && data.rules.length > 0) {
+        setRuleVersion(data);
+      } else {
+        setRuleVersion(FALLBACK_RULE_VERSION);
+      }
     } catch {
-      // retain
+      setRuleVersion(FALLBACK_RULE_VERSION);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -224,17 +229,32 @@ export default function RulesScreen() {
           />
         }
         ListEmptyComponent={
-          loading ? null : (
+          loading ? (
+            <View style={styles.loadingWrap}>
+              <ActivityIndicator size="large" color={Colors.accent} />
+              <Text style={styles.loadingText}>Loading statutory PCR 2011 rules…</Text>
+            </View>
+          ) : (
             <View style={styles.emptyWrap}>
               <Icon name="book-outline" size={44} color={Colors.textMuted} style={{ opacity: 0.5 }} />
               <Text style={styles.emptyTitle}>
-                {search || severity !== "All" ? "No Matching Rules" : "Rules Not Loaded"}
+                {search || severity !== "All" ? "No Matching Rules" : "Rules Not Available"}
               </Text>
               <Text style={styles.emptyText}>
                 {search || severity !== "All"
                   ? "Try adjusting your search or severity filter."
-                  : "Pull down to refresh and load the statutory rules catalog."}
+                  : "Tap reload or pull down to refresh the statutory rules catalog."}
               </Text>
+              {!search && severity === "All" && (
+                <TouchableOpacity
+                  style={styles.retryBtn}
+                  onPress={() => load(true)}
+                  activeOpacity={0.8}
+                >
+                  <Icon name="refresh" size={14} color="#FFFFFF" />
+                  <Text style={styles.retryBtnText}>Reload Rules</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )
         }
@@ -392,7 +412,18 @@ const styles = StyleSheet.create({
   },
   fieldKeyText: { color: Colors.accentLight, fontSize: Typography.xxs, fontFamily: "monospace" },
 
-  emptyWrap: { alignItems: "center", gap: Spacing.md },
+  loadingWrap: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 60,
+    gap: Spacing.md,
+  },
+  loadingText: {
+    color: Colors.textSecondary,
+    fontSize: Typography.xs,
+    fontWeight: Typography.semibold,
+  },
+  emptyWrap: { alignItems: "center", gap: Spacing.md, paddingVertical: 40 },
   emptyTitle: {
     color: Colors.textPrimary,
     fontSize: Typography.lg,
@@ -405,5 +436,25 @@ const styles = StyleSheet.create({
     textAlign: "center",
     maxWidth: 280,
     lineHeight: 19,
+  },
+  retryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: Colors.accent,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 10,
+    borderRadius: Radius.md,
+    marginTop: Spacing.sm,
+    shadowColor: Colors.accent,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  retryBtnText: {
+    color: "#FFFFFF",
+    fontSize: Typography.xs,
+    fontWeight: Typography.bold,
   },
 });

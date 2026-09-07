@@ -199,7 +199,7 @@ def enforce_statutory_rule6_audit(parsed: Dict[str, Any]) -> Dict[str, Any]:
             "explanation": "Mandatory customer care email and telephone helpline not declared."
         })
 
-    # 5. European Nutri-Score Health Rating verification
+    # 5. FSSAI Indian Nutrition Rating (INR) verification
     nutri = parsed.get("nutri_score")
     commodity_lower = (str(parsed.get("commodity_name", "")) + " " + raw_str).lower()
     is_food = parsed.get("is_food_product", True)
@@ -359,7 +359,7 @@ class LLMService:
         1. Accurately verifies whether the images depict a packaged commodity.
         2. Rejects non-commodity images (pets, scenery, faces, random objects) with clear explanation.
         3. If it IS a packaged commodity, synthesizes all Rule 6 statutory declarations across all visible
-           faces, including spatial bounding boxes, USP math verification, and European Nutri-Score calculation.
+           faces, including spatial bounding boxes, USP math verification, and FSSAI Indian Nutrition Rating (INR) calculation.
         """
         # Collect list of images to audit (supporting multi-surface package scans)
         images_to_process: List[tuple[bytes, str]] = []
@@ -399,7 +399,7 @@ You MUST cross-reference all provided package surfaces collectively:
 - If Net Quantity is printed on the Front (PDP), that satisfies Net Quantity Rule 6(1)(b).
 - If MRP, USP, and Month/Year of Mfg/Exp are on the Back Panel, that satisfies Rules 6(1)(c), (d), (e).
 - If Manufacturer/Packer name, complete address, PIN code, and Customer Care are on the Side Panels, that satisfies Rules 6(1)(a) and (f).
-Synthesize all visible declarations across ALL provided package faces into one unified, 100% comprehensive Legal Metrology Rule 6 audit and European Nutri-Score rating. A declaration printed on ANY of the scanned surfaces satisfies the statutory disclosure requirement!
+Synthesize all visible declarations across ALL provided package faces into one unified, 100% comprehensive Legal Metrology Rule 6 audit and FSSAI Indian Nutrition Rating (INR). A declaration printed on ANY of the scanned surfaces satisfies the statutory disclosure requirement!
 """
 
                 prompt = f"""You are a senior Legal Metrology Enforcement Officer analyzing packaged commodity images for the Department of Consumer Affairs, Government of India.
@@ -456,14 +456,14 @@ Return strictly a valid JSON object with the following schema:
   "raw_text_excerpt": string
 }}
 
-NUTRITION & HEALTH RATING (EUROPEAN NUTRI-SCORE SYSTEM):
-If this is a food or beverage commodity, evaluate its nutritional quality using the official European Nutri-Score system (Grades A to E):
-- Grade A (Dark Green): Healthiest / optimal nutritional quality (e.g., lentils, oats, pure grains, low sugar/salt)
-- Grade B (Light Green): Healthy / good nutritional profile
-- Grade C (Yellow): Average / balanced
-- Grade D (Orange): Poor / consume in moderation (higher sugar, saturated fat, or sodium)
-- Grade E / F (Red): Unhealthy / ultra-processed / excessive sugar, saturated fat, or high salt (e.g. fried chips, sugary wafers, confectioneries)
-Extract any visible nutrition table (Energy, Sugars, Saturated Fat, Sodium, Protein, Fiber) and assign the authentic Nutri-Score grade, listing positive and negative health factors and clear consumer health guidance.
+NUTRITION & HEALTH RATING (FSSAI INDIAN NUTRITION RATING - INR SYSTEM):
+If this is a food or beverage commodity, evaluate its nutritional quality using the statutory Indian Nutrition Rating (INR) / FOPNL system established under FSSAI (Food Safety and Standards Authority of India) guidelines (Grades A to E / 5-Star to 1-Star equivalent):
+- Grade A (5 Stars / Dark Green): Healthiest / optimal nutritional quality (e.g., lentils, oats, pure pulses/grains, low sugar/salt)
+- Grade B (4 Stars / Light Green): Healthy / good nutritional profile
+- Grade C (3 Stars / Yellow): Average / balanced
+- Grade D (2 Stars / Orange): Poor / consume in moderation (higher sugar, saturated fat, or sodium)
+- Grade E (1 Star / Red): Unhealthy / High in Fat, Sugar, Salt (HFSS) / ultra-processed (e.g. fried namkeen/chips, sugary wafers, confectioneries)
+Extract any visible nutrition table (Energy, Sugars, Saturated Fat, Sodium, Protein, Fiber) and assign the authentic Indian Nutrition Rating (INR) grade, listing positive and negative health factors and clear consumer health guidance under FSSAI standards.
 If not a food/beverage product (e.g. soap, detergent, stationery), set "is_food_product": false and "nutri_score": null.
 
 IMPORTANT:

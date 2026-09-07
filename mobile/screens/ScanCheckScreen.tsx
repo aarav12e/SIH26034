@@ -10,7 +10,7 @@
  * - Extracted Rule 6 Declarations Breakdown (MRP, Net Qty, USP, Dates, Mfr, Consumer Care)
  * - 1-tap "Save as Official Inspection Dossier" into the database
  */
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -25,10 +25,11 @@ import {
   Animated,
   Platform,
   ActivityIndicator,
+  Modal,
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
-import { CompositeScreenProps } from "@react-navigation/native";
+import { CompositeScreenProps, useFocusEffect } from "@react-navigation/native";
 import { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList, MainTabParamList } from "../App";
@@ -45,7 +46,8 @@ import { Icon } from "../components/Icon";
 import { Colors, Typography, Radius, Spacing, Shadow } from "../lib/theme";
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
-const FINDER_SIZE = SCREEN_W * 0.78;
+const RETICLE_W = Math.min(Math.round(SCREEN_W * 0.74), 290);
+const RETICLE_H = Math.round(RETICLE_W * 0.86);
 
 type Props = {
   navigation: any;
@@ -234,13 +236,18 @@ const PACKAGE_SURFACES: SurfaceSlot[] = [
   { id: "side_right", label: "Side 2", tag: "Side 2", subtitle: "Barcode, Ingredients" },
 ];
 
-export default function ScanCheckScreen({ navigation }: Props) {
+export default function ScanCheckScreen({ navigation, route }: Props) {
   const [currentUser, setCurrentUser] = useState<UserOut | null>(null);
   const [activeTab, setActiveTab] = useState<ModeTab>("camera");
   const [permission, requestPermission] = useCameraPermissions();
   const [torchOn, setTorchOn] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [savingDossier, setSavingDossier] = useState(false);
+
+  // Determine active role synchronously from route params or cached user
+  const routeRole = route?.params?.role;
+  const effectiveRole = routeRole || currentUser?.role;
+  const isConsumer = effectiveRole === "consumer";
 
   // Multi-surface packaging state
   const [activeSurface, setActiveSurface] = useState<SurfaceId>("front");
@@ -250,13 +257,45 @@ export default function ScanCheckScreen({ navigation }: Props) {
   ).length;
 
   const [scanResult, setScanResult] = useState<QuickScanResult | null>(null);
+  const [savedDossierModal, setSavedDossierModal] = useState<{
+    inspection_number: string;
+    outcome: string;
+    commodity_name: string;
+    summary: string;
+    isConsumer: boolean;
+  } | null>(null);
+
+  const handleModalScanAnother = () => {
+    setSavedDossierModal(null);
+    handleResetScan();
+  };
+
+  const handleModalViewCases = () => {
+    const isCons = savedDossierModal?.isConsumer;
+    setSavedDossierModal(null);
+    handleResetScan();
+    if (isCons) {
+      navigation.navigate("ComplaintsTab" as any);
+    } else {
+      navigation.navigate("Home" as any);
+    }
+  };
+
+  const handleModalDismiss = () => {
+    setSavedDossierModal(null);
+  };
 
   const cameraRef = useRef<any>(null);
   const scanLineAnim = useRef(new Animated.Value(0)).current;
 
-  useEffect(() => {
-    getStoredUser().then((u) => setCurrentUser(u));
-  }, []);
+  // Refresh current user whenever the screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      getStoredUser().then((u) => {
+        if (u) setCurrentUser(u);
+      });
+    }, [])
+  );
 
   useEffect(() => {
     if (activeTab === "camera" && !scanResult) {
@@ -373,7 +412,6 @@ export default function ScanCheckScreen({ navigation }: Props) {
   async function handleSaveDossier() {
     if (!scanResult) return;
     setSavingDossier(true);
-    const isConsumer = currentUser?.role === "consumer";
     try {
       const res = await saveQuickScan({
         commodity_name: scanResult.commodity_name || "Scanned Commodity",
@@ -390,37 +428,14 @@ export default function ScanCheckScreen({ navigation }: Props) {
         })),
       });
 
-      if (isConsumer) {
-        Alert.alert(
-          "Official Grievance Lodged",
-          `Your consumer grievance against "${scanResult.commodity_name || "Scanned Product"}" has been recorded under Dossier #${res.inspection_number}.\n\nIt has been forwarded to the Legal Metrology Consumer Redressal Cell for officer investigation.`,
-          [
-            { text: "Scan Another", onPress: handleResetScan },
-            {
-              text: "View My Complaints",
-              onPress: () => {
-                handleResetScan();
-                navigation.navigate("ComplaintsTab" as any);
-              },
-            },
-          ]
-        );
-      } else {
-        Alert.alert(
-          "Inspection Dossier Recorded",
-          `Dossier ${res.inspection_number} has been filed under statutory registry.\n\nStatus: ${res.outcome.toUpperCase()}`,
-          [
-            { text: "Scan Another", onPress: handleResetScan },
-            {
-              text: "View All Cases",
-              onPress: () => {
-                handleResetScan();
-                navigation.navigate("Home" as any);
-              },
-            },
-          ]
-        );
-      }
+      // Present high-impact GovTech filing confirmation modal
+      setSavedDossierModal({
+        inspection_number: res.inspection_number,
+        outcome: (res.outcome || scanResult.status || "COMPLIANT").toUpperCase(),
+        commodity_name: scanResult.commodity_name || "Scanned Commodity",
+        summary: scanResult.summary || "All statutory declarations evaluated and verified under Rule 6.",
+        isConsumer,
+      });
     } catch (err: any) {
       Alert.alert("Submission Error", err?.response?.data?.detail || "Could not save inspection dossier.");
     } finally {
@@ -435,31 +450,268 @@ export default function ScanCheckScreen({ navigation }: Props) {
     setAnalyzing(false);
   }
 
+  // Helper to render European Nutri-Score / Food Quality card
+  const renderNutriScoreCard = () => {
+    if (!scanResult?.nutri_score || scanResult.nutri_score.grade === "N/A") return null;
+    return (
+      <View style={styles.nutriCard}>
+        <View style={styles.nutriCardHeader}>
+          <View style={styles.nutriBadgeRow}>
+            <View style={styles.nutriFlagBadge}>
+              <Text style={styles.nutriFlagIcon}>🇮🇳</Text>
+              <Text style={styles.nutriFlagText}>
+                {isConsumer ? "FSSAI INDIAN NUTRITION RATING (INR)" : "FSSAI STATUTORY NUTRITION AUDIT"}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.nutriGradePill,
+                {
+                  backgroundColor:
+                    scanResult.nutri_score.grade === "A"
+                      ? "#15803D"
+                      : scanResult.nutri_score.grade === "B"
+                      ? "#65A30D"
+                      : scanResult.nutri_score.grade === "C"
+                      ? "#CA8A04"
+                      : scanResult.nutri_score.grade === "D"
+                      ? "#EA580C"
+                      : "#DC2626",
+                },
+              ]}
+            >
+              <Text style={styles.nutriGradePillText}>
+                INR GRADE {scanResult.nutri_score.grade}
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.nutriTitle}>Nutritional Quality & Health Audit</Text>
+          <Text style={styles.nutriStandardSub}>
+            Evaluated under FSSAI (Labelling & Display) Regulations · Govt. of India
+          </Text>
+          <Text style={styles.nutriVerdict}>{scanResult.nutri_score.verdict}</Text>
+        </View>
+
+        {/* FSSAI INR 5-Tier Scale Ribbon with Star Equivalents */}
+        <View style={styles.nutriRibbon}>
+          {(["A", "B", "C", "D", "E"] as const).map((grade) => {
+            const isSelected = scanResult.nutri_score?.grade === grade;
+            const color =
+              grade === "A"
+                ? "#15803D"
+                : grade === "B"
+                ? "#65A30D"
+                : grade === "C"
+                ? "#CA8A04"
+                : grade === "D"
+                ? "#EA580C"
+                : "#DC2626";
+            const stars =
+              grade === "A"
+                ? "5★"
+                : grade === "B"
+                ? "4★"
+                : grade === "C"
+                ? "3★"
+                : grade === "D"
+                ? "2★"
+                : "1★";
+            return (
+              <View
+                key={grade}
+                style={[
+                  styles.nutriLetterBox,
+                  { backgroundColor: color },
+                  isSelected && styles.nutriLetterBoxSelected,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.nutriLetterText,
+                    isSelected && styles.nutriLetterTextSelected,
+                  ]}
+                >
+                  {grade}
+                </Text>
+                <Text
+                  style={[
+                    styles.nutriStarText,
+                    isSelected && styles.nutriStarTextSelected,
+                  ]}
+                >
+                  {stars}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+
+        {/* Nutrition Breakdown Chips */}
+        {scanResult.nutri_score.nutrition_per_100g && (
+          <View style={styles.nutritionGrid}>
+            <View style={styles.nutritionChip}>
+              <Text style={styles.nutritionChipLabel}>ENERGY</Text>
+              <Text style={styles.nutritionChipVal}>
+                {scanResult.nutri_score.nutrition_per_100g.energy_kcal ?? "--"} kcal
+              </Text>
+            </View>
+            <View style={styles.nutritionChip}>
+              <Text style={styles.nutritionChipLabel}>SUGARS</Text>
+              <Text
+                style={[
+                  styles.nutritionChipVal,
+                  (scanResult.nutri_score.nutrition_per_100g.sugars_g ?? 0) > 15 && {
+                    color: "#DC2626",
+                  },
+                ]}
+              >
+                {scanResult.nutri_score.nutrition_per_100g.sugars_g ?? "--"} g
+              </Text>
+            </View>
+            <View style={styles.nutritionChip}>
+              <Text style={styles.nutritionChipLabel}>SAT. FAT</Text>
+              <Text
+                style={[
+                  styles.nutritionChipVal,
+                  (scanResult.nutri_score.nutrition_per_100g.saturated_fat_g ?? 0) > 5 && {
+                    color: "#DC2626",
+                  },
+                ]}
+              >
+                {scanResult.nutri_score.nutrition_per_100g.saturated_fat_g ?? "--"} g
+              </Text>
+            </View>
+            <View style={styles.nutritionChip}>
+              <Text style={styles.nutritionChipLabel}>SODIUM</Text>
+              <Text
+                style={[
+                  styles.nutritionChipVal,
+                  (scanResult.nutri_score.nutrition_per_100g.sodium_mg ?? 0) > 400 && {
+                    color: "#DC2626",
+                  },
+                ]}
+              >
+                {scanResult.nutri_score.nutrition_per_100g.sodium_mg ?? "--"} mg
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {/* Positives & Negatives Badges */}
+        <View style={styles.nutriHighlights}>
+          {scanResult.nutri_score.positives && scanResult.nutri_score.positives.length > 0 && (
+            <View style={styles.nutriBulletRow}>
+              {scanResult.nutri_score.positives.map((pos, pIdx) => (
+                <View key={pIdx} style={styles.positiveBadge}>
+                  <Icon name="checkmark-circle" size={11} color="#15803D" />
+                  <Text style={styles.positiveBadgeText}>{pos}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+          {scanResult.nutri_score.negatives && scanResult.nutri_score.negatives.length > 0 && (
+            <View style={styles.nutriBulletRow}>
+              {scanResult.nutri_score.negatives.map((neg, nIdx) => (
+                <View key={nIdx} style={styles.negativeBadge}>
+                  <Icon name="alert-circle" size={11} color="#DC2626" />
+                  <Text style={styles.negativeBadgeText}>{neg}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+
+        {/* Health Recommendation */}
+        {scanResult.nutri_score.recommendation ? (
+          <View style={styles.recommendationBox}>
+            <Icon name="shield-checkmark" size={13} color={Colors.accent} />
+            <Text style={styles.recommendationText}>
+              {scanResult.nutri_score.recommendation}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    );
+  };
+
+  // Helper to render Rule 6 Statutory Declarations and Violations Audit card
+  const renderDeclarationsBreakdown = () => {
+    if (!scanResult?.fields) return null;
+    return (
+      <View style={styles.breakdownCard}>
+        <View style={styles.breakdownHeader}>
+          <Icon name="document-text" size={16} color={Colors.accent} />
+          <Text style={styles.breakdownTitle}>Mandatory Rule 6 Declarations</Text>
+        </View>
+        <Text style={styles.breakdownSub}>
+          Evaluated under The Legal Metrology Act, 2009 & PC Rules, 2011
+        </Text>
+
+        <View style={styles.fieldsList}>
+          {scanResult.fields.map((field, idx) => (
+            <View
+              key={idx}
+              style={[
+                styles.fieldRow,
+                field.valid ? styles.fieldRowValid : styles.fieldRowInvalid,
+              ]}
+            >
+              <View style={styles.fieldLeft}>
+                <View
+                  style={[
+                    styles.fieldStatusDot,
+                    { backgroundColor: field.valid ? Colors.compliant : Colors.nonCompliant },
+                  ]}
+                >
+                  <Icon
+                    name={field.valid ? "checkmark-circle" : "close-circle"}
+                    size={12}
+                    color="#FFF"
+                  />
+                </View>
+                <View style={styles.fieldInfo}>
+                  <Text style={styles.fieldLabel}>{field.label}</Text>
+                  <Text style={styles.fieldValue}>{field.value}</Text>
+                  <Text style={styles.fieldRule}>{field.rule}</Text>
+                  {field.explanation && !field.valid ? (
+                    <Text style={styles.fieldExplanation}>⚠ {field.explanation}</Text>
+                  ) : null}
+                </View>
+              </View>
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  };
+
   const laserTranslateY = scanLineAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, FINDER_SIZE - 6],
+    outputRange: [4, RETICLE_H - 8],
   });
 
   return (
     <SafeAreaView style={styles.root}>
       <StatusBar barStyle="dark-content" backgroundColor={Colors.bgCard} />
 
-      {/* ── Top Header ───────────────────────────────────────── */}
+      {/* ── Top Header: Executive Legal Metrology Command ── */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.govBadge}>
-            <Icon name="flag" size={11} color={Colors.accent} />
-            <Text style={styles.govBadgeText}>LEGAL METROLOGY DIVISION</Text>
+            <Icon name="scales" size={12} color="#1E40AF" />
+            <Text style={styles.govBadgeText}>LEGAL METROLOGY ACT, 2009</Text>
           </View>
           <View style={styles.liveIndicator}>
             <View style={styles.liveDot} />
-            <Text style={styles.liveText}>AI ACTIVE</Text>
+            <Text style={styles.liveText}>AI VISION ACTIVE</Text>
           </View>
         </View>
-        <Text style={styles.title}>Scan & Check</Text>
-        <Text style={styles.subtitle}>Instant packaging declaration & compliance verification</Text>
+        <Text style={styles.title}>Statutory Packaging Scanner</Text>
+        <Text style={styles.subtitle}>
+          Rule 6 mandatory declaration verification & consumer protection audit
+        </Text>
 
-        {/* Mode Selector Tabs (Camera / Gallery / Samples) */}
+        {/* High-Precision Segmented Mode Selector */}
         {!scanResult && (
           <View style={styles.tabsRow}>
             <TouchableOpacity
@@ -468,12 +720,12 @@ export default function ScanCheckScreen({ navigation }: Props) {
               activeOpacity={0.8}
             >
               <Icon
-                name="camera"
-                size={14}
+                name="scan"
+                size={13}
                 color={activeTab === "camera" ? "#FFF" : Colors.textSecondary}
               />
               <Text style={[styles.tabBtnText, activeTab === "camera" && styles.tabBtnTextActive]}>
-                Live Camera
+                Live Scanner
               </Text>
             </TouchableOpacity>
 
@@ -487,11 +739,11 @@ export default function ScanCheckScreen({ navigation }: Props) {
             >
               <Icon
                 name="image"
-                size={14}
+                size={13}
                 color={activeTab === "gallery" ? "#FFF" : Colors.textSecondary}
               />
               <Text style={[styles.tabBtnText, activeTab === "gallery" && styles.tabBtnTextActive]}>
-                From Photos
+                Photo Audit
               </Text>
             </TouchableOpacity>
 
@@ -501,12 +753,12 @@ export default function ScanCheckScreen({ navigation }: Props) {
               activeOpacity={0.8}
             >
               <Icon
-                name="sparkles"
-                size={14}
+                name="cube"
+                size={13}
                 color={activeTab === "sample" ? "#FFF" : Colors.textSecondary}
               />
               <Text style={[styles.tabBtnText, activeTab === "sample" && styles.tabBtnTextActive]}>
-                Demo Samples
+                Benchmark Samples
               </Text>
             </TouchableOpacity>
           </View>
@@ -592,213 +844,30 @@ export default function ScanCheckScreen({ navigation }: Props) {
             </View>
           )}
 
-          {/* ── European Nutri-Score Health Rating Card ── */}
-          {scanResult.nutri_score && scanResult.nutri_score.grade !== "N/A" && (
-            <View style={styles.nutriCard}>
-              <View style={styles.nutriCardHeader}>
-                <View style={styles.nutriBadgeRow}>
-                  <View style={styles.nutriFlagBadge}>
-                    <Text style={styles.nutriFlagIcon}>🇪🇺</Text>
-                    <Text style={styles.nutriFlagText}>EUROPEAN NUTRI-SCORE RATING</Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.nutriGradePill,
-                      {
-                        backgroundColor:
-                          scanResult.nutri_score.grade === "A"
-                            ? "#15803D"
-                            : scanResult.nutri_score.grade === "B"
-                            ? "#65A30D"
-                            : scanResult.nutri_score.grade === "C"
-                            ? "#CA8A04"
-                            : scanResult.nutri_score.grade === "D"
-                            ? "#EA580C"
-                            : "#DC2626",
-                      },
-                    ]}
-                  >
-                    <Text style={styles.nutriGradePillText}>
-                      GRADE {scanResult.nutri_score.grade}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.nutriTitle}>Nutritional Quality & Health Audit</Text>
-                <Text style={styles.nutriVerdict}>{scanResult.nutri_score.verdict}</Text>
-              </View>
+          {/* ── Role-Based Results Presentation ───────────────────────────
+              - Supervisors (admin) & Field Officers (inspector):
+                1. Mandatory Rule 6 Declarations (FIRST)
+                2. Nutritional Quality & Health Audit (BELOW / LAST)
 
-              {/* Nutri-Score Visual Scale Ribbon */}
-              <View style={styles.nutriRibbon}>
-                {(["A", "B", "C", "D", "E"] as const).map((grade) => {
-                  const isSelected = scanResult.nutri_score?.grade === grade;
-                  const color =
-                    grade === "A"
-                      ? "#15803D"
-                      : grade === "B"
-                      ? "#65A30D"
-                      : grade === "C"
-                      ? "#CA8A04"
-                      : grade === "D"
-                      ? "#EA580C"
-                      : "#DC2626";
-                  return (
-                    <View
-                      key={grade}
-                      style={[
-                        styles.nutriLetterBox,
-                        { backgroundColor: color },
-                        isSelected && styles.nutriLetterBoxSelected,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.nutriLetterText,
-                          isSelected && styles.nutriLetterTextSelected,
-                        ]}
-                      >
-                        {grade}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-
-              {/* Nutrition Breakdown Chips */}
-              {scanResult.nutri_score.nutrition_per_100g && (
-                <View style={styles.nutritionGrid}>
-                  <View style={styles.nutritionChip}>
-                    <Text style={styles.nutritionChipLabel}>ENERGY</Text>
-                    <Text style={styles.nutritionChipVal}>
-                      {scanResult.nutri_score.nutrition_per_100g.energy_kcal ?? "--"} kcal
-                    </Text>
-                  </View>
-                  <View style={styles.nutritionChip}>
-                    <Text style={styles.nutritionChipLabel}>SUGARS</Text>
-                    <Text
-                      style={[
-                        styles.nutritionChipVal,
-                        (scanResult.nutri_score.nutrition_per_100g.sugars_g ?? 0) > 15 && {
-                          color: "#DC2626",
-                        },
-                      ]}
-                    >
-                      {scanResult.nutri_score.nutrition_per_100g.sugars_g ?? "--"} g
-                    </Text>
-                  </View>
-                  <View style={styles.nutritionChip}>
-                    <Text style={styles.nutritionChipLabel}>SAT. FAT</Text>
-                    <Text
-                      style={[
-                        styles.nutritionChipVal,
-                        (scanResult.nutri_score.nutrition_per_100g.saturated_fat_g ?? 0) > 5 && {
-                          color: "#DC2626",
-                        },
-                      ]}
-                    >
-                      {scanResult.nutri_score.nutrition_per_100g.saturated_fat_g ?? "--"} g
-                    </Text>
-                  </View>
-                  <View style={styles.nutritionChip}>
-                    <Text style={styles.nutritionChipLabel}>SODIUM</Text>
-                    <Text
-                      style={[
-                        styles.nutritionChipVal,
-                        (scanResult.nutri_score.nutrition_per_100g.sodium_mg ?? 0) > 400 && {
-                          color: "#DC2626",
-                        },
-                      ]}
-                    >
-                      {scanResult.nutri_score.nutrition_per_100g.sodium_mg ?? "--"} mg
-                    </Text>
-                  </View>
-                </View>
-              )}
-
-              {/* Positives & Negatives Badges */}
-              <View style={styles.nutriHighlights}>
-                {scanResult.nutri_score.positives && scanResult.nutri_score.positives.length > 0 && (
-                  <View style={styles.nutriBulletRow}>
-                    {scanResult.nutri_score.positives.map((pos, pIdx) => (
-                      <View key={pIdx} style={styles.positiveBadge}>
-                        <Icon name="checkmark-circle" size={11} color="#15803D" />
-                        <Text style={styles.positiveBadgeText}>{pos}</Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-                {scanResult.nutri_score.negatives && scanResult.nutri_score.negatives.length > 0 && (
-                  <View style={styles.nutriBulletRow}>
-                    {scanResult.nutri_score.negatives.map((neg, nIdx) => (
-                      <View key={nIdx} style={styles.negativeBadge}>
-                        <Icon name="alert-circle" size={11} color="#DC2626" />
-                        <Text style={styles.negativeBadgeText}>{neg}</Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </View>
-
-              {/* Health Recommendation */}
-              {scanResult.nutri_score.recommendation ? (
-                <View style={styles.recommendationBox}>
-                  <Icon name="shield-checkmark" size={13} color={Colors.accent} />
-                  <Text style={styles.recommendationText}>
-                    {scanResult.nutri_score.recommendation}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
+              - Public Citizens (consumer):
+                1. Nutritional Quality & Health Audit (TOP)
+                2. Mandatory Rule 6 Declarations (BELOW)
+          ───────────────────────────────────────────────────────────────── */}
+          {isConsumer ? (
+            <>
+              {renderNutriScoreCard()}
+              {renderDeclarationsBreakdown()}
+            </>
+          ) : (
+            <>
+              {renderDeclarationsBreakdown()}
+              {renderNutriScoreCard()}
+            </>
           )}
-
-          {/* Mandatory Declarations Breakdown */}
-          <View style={styles.breakdownCard}>
-            <View style={styles.breakdownHeader}>
-              <Icon name="document-text" size={16} color={Colors.accent} />
-              <Text style={styles.breakdownTitle}>Mandatory Rule 6 Declarations</Text>
-            </View>
-            <Text style={styles.breakdownSub}>
-              Evaluated under The Legal Metrology Act, 2009 & PC Rules, 2011
-            </Text>
-
-            <View style={styles.fieldsList}>
-              {scanResult.fields.map((field, idx) => (
-                <View
-                  key={idx}
-                  style={[
-                    styles.fieldRow,
-                    field.valid ? styles.fieldRowValid : styles.fieldRowInvalid,
-                  ]}
-                >
-                  <View style={styles.fieldLeft}>
-                    <View
-                      style={[
-                        styles.fieldStatusDot,
-                        { backgroundColor: field.valid ? Colors.compliant : Colors.nonCompliant },
-                      ]}
-                    >
-                      <Icon
-                        name={field.valid ? "checkmark-circle" : "close-circle"}
-                        size={12}
-                        color="#FFF"
-                      />
-                    </View>
-                    <View style={styles.fieldInfo}>
-                      <Text style={styles.fieldLabel}>{field.label}</Text>
-                      <Text style={styles.fieldValue}>{field.value}</Text>
-                      <Text style={styles.fieldRule}>{field.rule}</Text>
-                      {field.explanation && !field.valid ? (
-                        <Text style={styles.fieldExplanation}>⚠ {field.explanation}</Text>
-                      ) : null}
-                    </View>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </View>
 
           {/* Action CTAs */}
           <View style={styles.actionButtonsCol}>
-            {currentUser?.role === "consumer" ? (
+            {isConsumer ? (
               <TouchableOpacity
                 style={[
                   styles.saveDossierBtn,
@@ -846,9 +915,9 @@ export default function ScanCheckScreen({ navigation }: Props) {
       ) : activeTab === "sample" ? (
         // ── Demo Samples Selection ─────────────────────────────
         <ScrollView contentContainerStyle={styles.sampleScroll} showsVerticalScrollIndicator={false}>
-          <Text style={styles.sampleHeading}>SELECT TEST COMMODITY</Text>
+          <Text style={styles.sampleHeading}>STATUTORY BENCHMARK COMMODITIES</Text>
           <Text style={styles.sampleSub}>
-            Test instant AI compliance checks on pre-configured statutory packages:
+            Audited reference specimens under Legal Metrology (Packaged Commodities) Rules, 2011:
           </Text>
 
           {DEMO_SAMPLES.map((sample) => (
@@ -860,7 +929,7 @@ export default function ScanCheckScreen({ navigation }: Props) {
             >
               <View style={styles.sampleCardTop}>
                 <View style={styles.sampleIconBox}>
-                  <Icon name="cube" size={20} color={Colors.accent} />
+                  <Icon name="cube" size={18} color={Colors.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.sampleName}>{sample.name}</Text>
@@ -880,7 +949,7 @@ export default function ScanCheckScreen({ navigation }: Props) {
                       { color: sample.status === "COMPLIANT" ? Colors.compliant : Colors.nonCompliant },
                     ]}
                   >
-                    {sample.status === "COMPLIANT" ? "Compliant" : "Violation"}
+                    {sample.status === "COMPLIANT" ? "RULE 6 VERIFIED" : "VIOLATION DETECTED"}
                   </Text>
                 </View>
               </View>
@@ -888,7 +957,7 @@ export default function ScanCheckScreen({ navigation }: Props) {
                 {sample.summary}
               </Text>
               <View style={styles.sampleCardFooter}>
-                <Text style={styles.sampleTestBtn}>Tap to Run AI Audit →</Text>
+                <Text style={styles.sampleTestBtn}>Execute Statutory Audit Dossier →</Text>
               </View>
             </TouchableOpacity>
           ))}
@@ -977,164 +1046,360 @@ export default function ScanCheckScreen({ navigation }: Props) {
             />
           ) : (
             <View style={styles.permWrap}>
-              <Icon name="camera" size={40} color={Colors.accent} />
-              <Text style={styles.permTitle}>Camera Access Required</Text>
+              <Icon name="camera" size={38} color={Colors.accent} />
+              <Text style={styles.permTitle}>Optical Sensor Authorization</Text>
               <Text style={styles.permText}>
-                NirikshanAI needs camera permission to capture and audit package declarations.
+                NirikshanAI requires camera sensor permissions to audit statutory declarations on consumer packaging.
               </Text>
               <TouchableOpacity style={styles.permBtn} onPress={requestPermission}>
-                <Text style={styles.permBtnText}>Grant Camera Permission</Text>
+                <Text style={styles.permBtnText}>Grant Sensor Permission</Text>
               </TouchableOpacity>
             </View>
           )}
 
-          {/* Top Multi-Surface Capture Selector Strip */}
-          <View style={styles.surfaceStripContainer}>
-            <View style={styles.surfaceStripHeader}>
-              <Text style={styles.surfaceStripTitle}>360° PACKAGE SURFACES</Text>
-              <Text style={styles.surfaceStripCounter}>
-                {capturedCount}/4 Captured
-              </Text>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.surfaceStripScroll}
-            >
-              {PACKAGE_SURFACES.map((slot) => {
-                const isSelected = activeSurface === slot.id;
-                const uri = capturedSurfaces[slot.id];
-                return (
-                  <TouchableOpacity
-                    key={slot.id}
-                    style={[
-                      styles.surfaceSlotChip,
-                      isSelected && styles.surfaceSlotChipSelected,
-                      Boolean(uri) && styles.surfaceSlotChipFilled,
-                    ]}
-                    onPress={() => setActiveSurface(slot.id)}
-                    activeOpacity={0.8}
-                  >
-                    {uri ? (
-                      <Image source={{ uri }} style={styles.surfaceSlotMiniThumb} />
-                    ) : (
-                      <View style={[styles.surfaceSlotIconBox, isSelected && styles.surfaceSlotIconBoxSelected]}>
-                        <Icon
-                          name={isSelected ? "camera" : "scan"}
-                          size={11}
-                          color={isSelected ? "#FFF" : "#94A3B8"}
-                        />
-                      </View>
-                    )}
-                    <View style={styles.surfaceSlotInfo}>
-                      <View style={styles.surfaceSlotLabelRow}>
-                        <Text
-                          style={[
-                            styles.surfaceSlotChipLabel,
-                            isSelected && styles.surfaceSlotChipLabelSelected,
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {slot.label}
-                        </Text>
-                        {uri && (
-                          <View style={styles.slotCheckCircle}>
-                            <Icon name="checkmark" size={8} color="#FFF" />
-                          </View>
-                        )}
-                      </View>
-                      <Text style={styles.surfaceSlotChipSub} numberOfLines={1}>
-                        {uri ? "Captured ✓" : slot.subtitle}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-
-          {/* Targeting Viewfinder Overlay */}
-          <View style={styles.finderOverlay} pointerEvents="box-none">
-            <View style={styles.finderBox}>
-              <View style={[styles.corner, styles.cornerTL]} />
-              <View style={[styles.corner, styles.cornerTR]} />
-              <View style={[styles.corner, styles.cornerBL]} />
-              <View style={[styles.corner, styles.cornerBR]} />
-
-              <Animated.View
-                style={[
-                  styles.laserScanLine,
-                  { transform: [{ translateY: laserTranslateY }] },
-                ]}
-              />
-            </View>
-
-            <View style={styles.finderTagBox}>
-              <Text style={styles.finderCurrentTarget}>
-                Target: {PACKAGE_SURFACES.find((s) => s.id === activeSurface)?.label}
-              </Text>
-              <Text style={styles.finderInstructions}>
-                Align {PACKAGE_SURFACES.find((s) => s.id === activeSurface)?.subtitle} in frame
-              </Text>
-            </View>
-          </View>
-
-          {/* Multi-Surface Floating Analysis Bar (When >= 1 surface is snapped) */}
-          {capturedCount > 0 && (
-            <View style={styles.multiAnalyzeFloatingBar}>
-              <TouchableOpacity
-                style={styles.multiAnalyzeBtn}
-                onPress={handleAnalyzeAll}
-                activeOpacity={0.85}
+          {/* Structured Optical Viewport HUD */}
+          <View style={styles.cameraViewport} pointerEvents="box-none">
+            {/* Top Multi-Surface Capture Selector Strip */}
+            <View style={styles.surfaceStripContainer}>
+              <View style={styles.surfaceStripHeader}>
+                <View style={styles.surfaceStripTitleRow}>
+                  <Icon name="scan" size={11} color="#38BDF8" />
+                  <Text style={styles.surfaceStripTitle}>360° STATUTORY PACKAGE SURFACES</Text>
+                </View>
+                <View style={styles.surfaceStripCounterBadge}>
+                  <View style={[styles.surfaceCounterDot, capturedCount > 0 && styles.surfaceCounterDotActive]} />
+                  <Text style={styles.surfaceStripCounter}>
+                    {capturedCount}/4 SURFACES
+                  </Text>
+                </View>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.surfaceStripScroll}
               >
-                <Icon name="sparkles" size={17} color="#FFF" />
-                <Text style={styles.multiAnalyzeBtnText}>
-                  Analyze Package ({capturedCount} Surface{capturedCount > 1 ? "s" : ""}) →
+                {PACKAGE_SURFACES.map((slot, index) => {
+                  const isSelected = activeSurface === slot.id;
+                  const uri = capturedSurfaces[slot.id];
+                  return (
+                    <TouchableOpacity
+                      key={slot.id}
+                      style={[
+                        styles.surfaceSlotChip,
+                        isSelected && styles.surfaceSlotChipSelected,
+                        Boolean(uri) && styles.surfaceSlotChipFilled,
+                      ]}
+                      onPress={() => setActiveSurface(slot.id)}
+                      activeOpacity={0.8}
+                    >
+                      {uri ? (
+                        <Image source={{ uri }} style={styles.surfaceSlotMiniThumb} />
+                      ) : (
+                        <View style={[styles.surfaceSlotIndexBox, isSelected && styles.surfaceSlotIndexBoxSelected]}>
+                          <Text style={[styles.surfaceSlotIndexText, isSelected && styles.surfaceSlotIndexTextSelected]}>
+                            0{index + 1}
+                          </Text>
+                        </View>
+                      )}
+                      <View style={styles.surfaceSlotInfo}>
+                        <View style={styles.surfaceSlotLabelRow}>
+                          <Text
+                            style={[
+                              styles.surfaceSlotChipLabel,
+                              isSelected && styles.surfaceSlotChipLabelSelected,
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {slot.label}
+                          </Text>
+                          {uri && (
+                            <View style={styles.slotCheckCircle}>
+                              <Icon name="checkmark" size={8} color="#FFF" />
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.surfaceSlotChipSub} numberOfLines={1}>
+                          {uri ? "Captured ✓" : slot.subtitle}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            {/* Middle Section: Viewfinder Reticle (Flex: 1 centered in the available space between top strip & bottom controls) */}
+            <View style={styles.finderCenterArea} pointerEvents="box-none">
+              <View style={styles.finderBox}>
+                <View style={[styles.corner, styles.cornerTL]} />
+                <View style={[styles.corner, styles.cornerTR]} />
+                <View style={[styles.corner, styles.cornerBL]} />
+                <View style={[styles.corner, styles.cornerBR]} />
+
+                {/* Center Crosshairs */}
+                <View style={styles.crosshairCenterH} />
+                <View style={styles.crosshairCenterV} />
+
+                {/* Laser Scan Line */}
+                <Animated.View
+                  style={[
+                    styles.laserScanLine,
+                    { transform: [{ translateY: laserTranslateY }] },
+                  ]}
+                />
+
+                {/* Reticle Status Stamp */}
+                <View style={styles.reticleHeaderStamp}>
+                  <Text style={styles.reticleStampText}>RULE 6 • LEGAL METROLOGY RETICLE</Text>
+                </View>
+              </View>
+
+              {/* Surface Alignment Instruction Tag */}
+              <View style={styles.finderTagBox}>
+                <View style={styles.finderTargetPill}>
+                  <View style={styles.finderTargetDot} />
+                  <Text style={styles.finderCurrentTarget}>
+                    TARGET: {PACKAGE_SURFACES.find((s) => s.id === activeSurface)?.label.toUpperCase()}
+                  </Text>
+                </View>
+                <Text style={styles.finderInstructions}>
+                  Align {PACKAGE_SURFACES.find((s) => s.id === activeSurface)?.subtitle} within reticle
                 </Text>
-              </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Multi-Surface Floating Analysis Bar (When >= 1 surface is snapped) */}
+            {capturedCount > 0 && (
+              <View style={styles.multiAnalyzeFloatingBar}>
+                <TouchableOpacity
+                  style={styles.multiAnalyzeBtn}
+                  onPress={handleAnalyzeAll}
+                  activeOpacity={0.88}
+                >
+                  <Icon name="sparkles" size={15} color="#FFF" />
+                  <Text style={styles.multiAnalyzeBtnText}>
+                    Run AI Statutory Audit ({capturedCount} Face{capturedCount > 1 ? "s" : ""}) →
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.clearSurfacesBtn}
+                  onPress={() => setCapturedSurfaces({})}
+                  activeOpacity={0.75}
+                >
+                  <Icon name="trash" size={15} color="#FFF" />
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Bottom Controls Bar */}
+            <View style={styles.cameraControlsBar}>
+              {/* Torch Toggle */}
               <TouchableOpacity
-                style={styles.clearSurfacesBtn}
-                onPress={() => setCapturedSurfaces({})}
+                style={[styles.controlMiniBtn, torchOn && styles.controlMiniBtnActive]}
+                onPress={() => setTorchOn(!torchOn)}
                 activeOpacity={0.7}
               >
-                <Icon name="trash" size={16} color="#FFF" />
+                <Icon name="flash" size={18} color={torchOn ? "#F59E0B" : "#FFF"} />
+                <Text style={[styles.controlMiniLabel, torchOn && styles.controlMiniLabelActive]}>
+                  {torchOn ? "Torch On" : "Torch"}
+                </Text>
+              </TouchableOpacity>
+
+              {/* Tactile Camera Shutter Button */}
+              <TouchableOpacity
+                style={styles.shutterOuter}
+                onPress={handleShutterCapture}
+                activeOpacity={0.85}
+              >
+                <View style={styles.shutterRing}>
+                  <View style={styles.shutterInner} />
+                </View>
+              </TouchableOpacity>
+
+              {/* Gallery Import shortcut */}
+              <TouchableOpacity
+                style={styles.controlMiniBtn}
+                onPress={handlePickFromGallery}
+                activeOpacity={0.7}
+              >
+                <Icon name="image" size={18} color="#FFF" />
+                <Text style={styles.controlMiniLabel}>Import</Text>
               </TouchableOpacity>
             </View>
-          )}
-
-          {/* Camera Bottom Controls Bar */}
-          <View style={styles.cameraControlsBar}>
-            {/* Torch Toggle */}
-            <TouchableOpacity
-              style={[styles.controlMiniBtn, torchOn && styles.controlMiniBtnActive]}
-              onPress={() => setTorchOn(!torchOn)}
-              activeOpacity={0.7}
-            >
-              <Icon name="flash" size={20} color={torchOn ? Colors.accent : "#FFF"} />
-            </TouchableOpacity>
-
-            {/* Shutter Capture Button */}
-            <TouchableOpacity
-              style={styles.shutterOuter}
-              onPress={handleShutterCapture}
-              activeOpacity={0.85}
-            >
-              <View style={styles.shutterInner}>
-                <Icon name="camera" size={24} color="#FFF" />
-              </View>
-            </TouchableOpacity>
-
-            {/* Gallery shortcut */}
-            <TouchableOpacity
-              style={styles.controlMiniBtn}
-              onPress={handlePickFromGallery}
-              activeOpacity={0.7}
-            >
-              <Icon name="image" size={20} color="#FFF" />
-            </TouchableOpacity>
           </View>
         </View>
       )}
+
+      {/* ── Official Statutory Record Confirmation Modal (Scan Another / View All Cases) ── */}
+      <Modal
+        visible={Boolean(savedDossierModal)}
+        transparent
+        animationType="fade"
+        onRequestClose={handleModalDismiss}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.successModalCard}>
+            {/* National Tricolor Statutory Ribbon */}
+            <View style={styles.tricolorStripe}>
+              <View style={[styles.tricolorSegment, { backgroundColor: "#FF9933" }]} />
+              <View style={[styles.tricolorSegment, { backgroundColor: "#FFFFFF" }]} />
+              <View style={[styles.tricolorSegment, { backgroundColor: "#138808" }]} />
+            </View>
+
+            {/* Top Close Cross */}
+            <TouchableOpacity
+              style={styles.modalCloseBtn}
+              onPress={handleModalDismiss}
+              activeOpacity={0.7}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            >
+              <Icon name="close" size={14} color="#64748B" />
+            </TouchableOpacity>
+
+            <View style={styles.modalCardContent}>
+              {/* Glowing Shield Icon */}
+              <View style={styles.successIconOuterRing}>
+                <View style={styles.successIconInnerRing}>
+                  <Icon name="shield-checkmark" size={28} color="#15803D" />
+                </View>
+              </View>
+
+              {/* Statutory Gov Authority Badge */}
+              <View style={styles.modalGovBadge}>
+                <Text style={styles.modalGovBadgeIcon}>🇮🇳</Text>
+                <Text style={styles.modalGovBadgeText}>
+                  {savedDossierModal?.isConsumer
+                    ? "CENTRAL CONSUMER REDRESSAL REGISTRY"
+                    : "LEGAL METROLOGY DIGITAL ENFORCEMENT REGISTRY"}
+                </Text>
+              </View>
+
+              {/* Title & Subtitle */}
+              <Text style={styles.modalSuccessTitle}>
+                {savedDossierModal?.isConsumer
+                  ? "Citizen Grievance Registered"
+                  : "Inspection Dossier Recorded"}
+              </Text>
+              <Text style={styles.modalSuccessSubtitle}>
+                {savedDossierModal?.isConsumer
+                  ? "Your statutory grievance has been formally filed for officer inspection & consumer cell verification."
+                  : "Dossier permanently recorded with Section 65B Indian Evidence Act compliant tamper-proof audit trail."}
+              </Text>
+
+              {/* Dossier Summary Box */}
+              <View style={styles.dossierSummaryBox}>
+                <View style={styles.dossierSummaryTopRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.dossierSummaryLabel}>STATUTORY REGISTRATION ID</Text>
+                    <Text style={styles.dossierNumberText}>
+                      #{savedDossierModal?.inspection_number || "INSP-RECORDED"}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.modalStatusPill,
+                      {
+                        backgroundColor:
+                          savedDossierModal?.outcome === "COMPLIANT"
+                            ? "#DCFCE7"
+                            : "#FEE2E2",
+                        borderColor:
+                          savedDossierModal?.outcome === "COMPLIANT"
+                            ? "#86EFAC"
+                            : "#FCA5A5",
+                      },
+                    ]}
+                  >
+                    <Icon
+                      name={
+                        savedDossierModal?.outcome === "COMPLIANT"
+                          ? "checkmark-circle"
+                          : "alert-circle"
+                      }
+                      size={11}
+                      color={
+                        savedDossierModal?.outcome === "COMPLIANT"
+                          ? "#15803D"
+                          : "#DC2626"
+                      }
+                    />
+                    <Text
+                      style={[
+                        styles.modalStatusPillText,
+                        {
+                          color:
+                            savedDossierModal?.outcome === "COMPLIANT"
+                              ? "#15803D"
+                              : "#DC2626",
+                        },
+                      ]}
+                    >
+                      {savedDossierModal?.outcome === "COMPLIANT"
+                        ? "COMPLIANT"
+                        : "NON-COMPLIANT"}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.dossierDivider} />
+
+                <View style={styles.dossierMetaRow}>
+                  <Text style={styles.dossierMetaLabel}>Commodity</Text>
+                  <Text style={styles.dossierMetaValue} numberOfLines={1}>
+                    {savedDossierModal?.commodity_name}
+                  </Text>
+                </View>
+                <View style={styles.dossierMetaRow}>
+                  <Text style={styles.dossierMetaLabel}>Registry Vault</Text>
+                  <Text style={styles.dossierMetaValue}>
+                    Just now · Central Digital Repository
+                  </Text>
+                </View>
+              </View>
+
+              {/* High-Impact Action Buttons */}
+              <View style={styles.modalActionButtonsCol}>
+                <TouchableOpacity
+                  style={styles.modalPrimaryBtn}
+                  onPress={handleModalViewCases}
+                  activeOpacity={0.88}
+                >
+                  <View style={styles.modalBtnIconBox}>
+                    <Icon name="clipboard" size={16} color="#FFF" />
+                  </View>
+                  <Text style={styles.modalPrimaryBtnText}>
+                    {savedDossierModal?.isConsumer
+                      ? "View My Complaints"
+                      : "View All Cases"}
+                  </Text>
+                  <Icon name="arrow-forward" size={15} color="#94A3B8" />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.modalSecondaryBtn}
+                  onPress={handleModalScanAnother}
+                  activeOpacity={0.85}
+                >
+                  <Icon name="camera" size={17} color={Colors.accent} />
+                  <Text style={styles.modalSecondaryBtnText}>
+                    Scan Another Commodity
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.modalDismissLink}
+                  onPress={handleModalDismiss}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.modalDismissLinkText}>
+                    Stay on Current Inspection Report
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1239,7 +1504,7 @@ const styles = StyleSheet.create({
   // ── Camera Viewfinder ───────────────────────────────
   cameraWrapper: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: "#020617",
     position: "relative",
   },
   permWrap: {
@@ -1271,96 +1536,178 @@ const styles = StyleSheet.create({
   },
   permBtnText: { color: "#FFF", fontWeight: Typography.bold, fontSize: Typography.sm },
 
-  finderOverlay: {
+  cameraViewport: {
     ...StyleSheet.absoluteFillObject,
+    flexDirection: "column",
+    justifyContent: "space-between",
+  },
+  finderCenterArea: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingBottom: 90,
+    paddingVertical: Spacing.xs,
   },
   finderBox: {
-    width: FINDER_SIZE,
-    height: FINDER_SIZE * 1.25,
+    width: RETICLE_W,
+    height: RETICLE_H,
     position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
   },
   corner: {
     position: "absolute",
-    width: 24,
-    height: 24,
-    borderColor: "#34D399", // Emerald reticle
+    width: 22,
+    height: 22,
+    borderColor: "#38BDF8", // Cyan/Sapphire precision reticle
   },
-  cornerTL: { top: -2, left: -2, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 8 },
-  cornerTR: { top: -2, right: -2, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 8 },
-  cornerBL: { bottom: -2, left: -2, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 8 },
-  cornerBR: { bottom: -2, right: -2, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 8 },
+  cornerTL: { top: 0, left: 0, borderTopWidth: 2.5, borderLeftWidth: 2.5, borderTopLeftRadius: 4 },
+  cornerTR: { top: 0, right: 0, borderTopWidth: 2.5, borderRightWidth: 2.5, borderTopRightRadius: 4 },
+  cornerBL: { bottom: 0, left: 0, borderBottomWidth: 2.5, borderLeftWidth: 2.5, borderBottomLeftRadius: 4 },
+  cornerBR: { bottom: 0, right: 0, borderBottomWidth: 2.5, borderRightWidth: 2.5, borderBottomRightRadius: 4 },
+
+  crosshairCenterH: {
+    position: "absolute",
+    width: 18,
+    height: 1.5,
+    backgroundColor: "rgba(56, 189, 248, 0.45)",
+  },
+  crosshairCenterV: {
+    position: "absolute",
+    height: 18,
+    width: 1.5,
+    backgroundColor: "rgba(56, 189, 248, 0.45)",
+  },
 
   laserScanLine: {
     position: "absolute",
-    left: 4,
-    right: 4,
+    left: 6,
+    right: 6,
     height: 2,
-    backgroundColor: "#34D399",
-    shadowColor: "#34D399",
+    backgroundColor: "#38BDF8",
+    shadowColor: "#38BDF8",
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.9,
-    shadowRadius: 8,
+    shadowRadius: 6,
     elevation: 4,
   },
-  finderInstructions: {
-    color: "#FFF",
-    fontSize: Typography.xs,
-    fontWeight: Typography.semibold,
-    marginTop: Spacing.md,
-    backgroundColor: "rgba(0,0,0,0.6)",
+  reticleHeaderStamp: {
+    position: "absolute",
+    top: 6,
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    borderColor: "rgba(56, 189, 248, 0.3)",
+  },
+  reticleStampText: {
+    color: "#38BDF8",
+    fontSize: 8,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.7,
+  },
+
+  finderTagBox: {
+    alignItems: "center",
+    marginTop: 8,
+    gap: 4,
+  },
+  finderTargetPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(15, 23, 42, 0.85)",
     paddingHorizontal: Spacing.md,
     paddingVertical: 4,
     borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: "#38BDF8",
+  },
+  finderTargetDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#38BDF8",
+  },
+  finderCurrentTarget: {
+    color: "#F0F9FF",
+    fontSize: 10,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.5,
+  },
+  finderInstructions: {
+    color: "rgba(255, 255, 255, 0.85)",
+    fontSize: Typography.xxs,
+    fontWeight: Typography.medium,
+    backgroundColor: "rgba(15, 23, 42, 0.65)",
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 2,
+    borderRadius: Radius.sm,
   },
 
   cameraControlsBar: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 100,
-    backgroundColor: "rgba(0,0,0,0.75)",
+    height: 96,
+    backgroundColor: "rgba(2, 6, 23, 0.88)",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-around",
     paddingHorizontal: Spacing.xl,
-    paddingBottom: Platform.OS === "ios" ? 20 : 10,
+    paddingBottom: Platform.OS === "ios" ? 18 : 8,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.08)",
   },
   shutterOuter: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    borderWidth: 4,
-    borderColor: "#FFF",
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
     shadowColor: Colors.accent,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.45,
+    shadowRadius: 8,
+    elevation: 6,
   },
-  shutterInner: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: Colors.accent,
+  shutterRing: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    borderWidth: 2,
+    borderColor: "rgba(255, 255, 255, 0.35)",
     alignItems: "center",
     justifyContent: "center",
   },
+  shutterInner: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: Colors.accent,
+  },
   controlMiniBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.15)",
     alignItems: "center",
     justifyContent: "center",
   },
   controlMiniBtnActive: {
-    backgroundColor: "#FFF",
+    backgroundColor: "rgba(245, 158, 11, 0.3)",
+    borderColor: "#F59E0B",
+  },
+  controlMiniLabel: {
+    color: "rgba(255, 255, 255, 0.75)",
+    fontSize: 8,
+    fontWeight: Typography.bold,
+    marginTop: 1,
+    letterSpacing: 0.3,
+  },
+  controlMiniLabelActive: {
+    color: "#FBBF24",
   },
 
   // ── Analyzing State ─────────────────────────────────
@@ -1534,6 +1881,13 @@ const styles = StyleSheet.create({
     fontSize: Typography.base,
     fontWeight: Typography.bold,
   },
+  nutriStandardSub: {
+    color: "#0369A1",
+    fontSize: Typography.xxs,
+    fontWeight: Typography.bold,
+    marginTop: 2,
+    letterSpacing: 0.3,
+  },
   nutriVerdict: {
     color: Colors.textSecondary,
     fontSize: Typography.xs,
@@ -1552,7 +1906,7 @@ const styles = StyleSheet.create({
   },
   nutriLetterBox: {
     flex: 1,
-    height: 38,
+    height: 44,
     borderRadius: Radius.md,
     alignItems: "center",
     justifyContent: "center",
@@ -1560,7 +1914,7 @@ const styles = StyleSheet.create({
   },
   nutriLetterBoxSelected: {
     opacity: 1,
-    height: 48,
+    height: 52,
     transform: [{ scale: 1.08 }],
     borderWidth: 2,
     borderColor: "#FFFFFF",
@@ -1572,11 +1926,22 @@ const styles = StyleSheet.create({
   },
   nutriLetterText: {
     color: "#FFF",
-    fontSize: Typography.base,
+    fontSize: Typography.sm,
     fontWeight: Typography.bold,
   },
   nutriLetterTextSelected: {
-    fontSize: Typography.xl,
+    fontSize: Typography.base,
+    fontWeight: Typography.extrabold,
+  },
+  nutriStarText: {
+    color: "rgba(255, 255, 255, 0.85)",
+    fontSize: 9,
+    fontWeight: Typography.bold,
+    marginTop: 1,
+  },
+  nutriStarTextSelected: {
+    color: "#FFF",
+    fontSize: 10,
     fontWeight: Typography.extrabold,
   },
   nutritionGrid: {
@@ -1995,30 +2360,54 @@ const styles = StyleSheet.create({
 
   // ── Multi-Surface Viewfinder Overlay ──────────────────
   surfaceStripContainer: {
-    position: "absolute",
-    top: Spacing.sm,
-    left: 0,
-    right: 0,
-    zIndex: 20,
+    paddingTop: Platform.OS === "ios" ? 10 : 8,
+    paddingBottom: 8,
     paddingHorizontal: Spacing.md,
+    backgroundColor: "rgba(2, 6, 23, 0.82)",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.08)",
   },
   surfaceStripHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 6,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
+  },
+  surfaceStripTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
   },
   surfaceStripTitle: {
-    color: "#E2E8F0",
+    color: "#94A3B8",
     fontSize: 9,
     fontWeight: Typography.extrabold,
     letterSpacing: 0.8,
   },
+  surfaceStripCounterBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: Radius.full,
+  },
+  surfaceCounterDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: "#64748B",
+  },
+  surfaceCounterDotActive: {
+    backgroundColor: "#10B981",
+  },
   surfaceStripCounter: {
-    color: "#34D399",
+    color: "#E2E8F0",
     fontSize: 9,
     fontWeight: Typography.bold,
+    letterSpacing: 0.4,
   },
   surfaceStripScroll: {
     gap: 8,
@@ -2027,37 +2416,46 @@ const styles = StyleSheet.create({
   surfaceSlotChip: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(15, 23, 42, 0.85)",
-    borderWidth: 1.5,
-    borderColor: "rgba(255, 255, 255, 0.2)",
-    borderRadius: Radius.lg,
+    backgroundColor: "rgba(15, 23, 42, 0.9)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.15)",
+    borderRadius: Radius.md,
     paddingHorizontal: 8,
-    paddingVertical: 6,
-    gap: 8,
-    minWidth: 125,
+    paddingVertical: 5,
+    gap: 7,
+    minWidth: 120,
   },
   surfaceSlotChipSelected: {
-    borderColor: Colors.accent,
-    backgroundColor: "rgba(37, 99, 235, 0.35)",
+    borderColor: "#38BDF8",
+    backgroundColor: "rgba(14, 116, 144, 0.35)",
   },
   surfaceSlotChipFilled: {
-    borderColor: "#34D399",
+    borderColor: "#10B981",
+    backgroundColor: "rgba(6, 78, 59, 0.35)",
   },
   surfaceSlotMiniThumb: {
-    width: 28,
-    height: 28,
-    borderRadius: Radius.sm,
+    width: 24,
+    height: 24,
+    borderRadius: 3,
   },
-  surfaceSlotIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: Radius.sm,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
+  surfaceSlotIndexBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 3,
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
     alignItems: "center",
     justifyContent: "center",
   },
-  surfaceSlotIconBoxSelected: {
+  surfaceSlotIndexBoxSelected: {
     backgroundColor: Colors.accent,
+  },
+  surfaceSlotIndexText: {
+    color: "#94A3B8",
+    fontSize: 9,
+    fontWeight: Typography.bold,
+  },
+  surfaceSlotIndexTextSelected: {
+    color: "#FFFFFF",
   },
   surfaceSlotInfo: {
     flex: 1,
@@ -2069,46 +2467,29 @@ const styles = StyleSheet.create({
   },
   surfaceSlotChipLabel: {
     color: "#F8FAFC",
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: Typography.bold,
   },
   surfaceSlotChipLabelSelected: {
-    color: "#93C5FD",
+    color: "#38BDF8",
   },
   slotCheckCircle: {
-    width: 13,
-    height: 13,
-    borderRadius: 6.5,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
     backgroundColor: "#10B981",
     alignItems: "center",
     justifyContent: "center",
   },
   surfaceSlotChipSub: {
     color: "#94A3B8",
-    fontSize: 9,
+    fontSize: 8,
     marginTop: 1,
-  },
-
-  finderTagBox: {
-    alignItems: "center",
-    marginTop: Spacing.sm,
-    gap: 2,
-  },
-  finderCurrentTarget: {
-    color: "#34D399",
-    fontSize: 12,
-    fontWeight: Typography.extrabold,
-    backgroundColor: "rgba(0, 0, 0, 0.75)",
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 3,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: "#34D399",
   },
 
   multiAnalyzeFloatingBar: {
     position: "absolute",
-    bottom: 112,
+    bottom: 104,
     left: Spacing.md,
     right: Spacing.md,
     zIndex: 25,
@@ -2133,14 +2514,15 @@ const styles = StyleSheet.create({
   },
   multiAnalyzeBtnText: {
     color: "#FFF",
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: Typography.bold,
+    letterSpacing: 0.3,
   },
   clearSurfacesBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(239, 68, 68, 0.9)",
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "rgba(220, 38, 38, 0.9)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2197,5 +2579,237 @@ const styles = StyleSheet.create({
     color: "#FFF",
     fontSize: 9,
     fontWeight: Typography.bold,
+  },
+
+  // ── Custom Statutory Filing Confirmation Modal Styles ──
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.72)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: Spacing.lg,
+  },
+  successModalCard: {
+    width: "100%",
+    maxWidth: 380,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.3,
+    shadowRadius: 24,
+    elevation: 20,
+    borderWidth: 1,
+    borderColor: "rgba(16, 185, 129, 0.3)",
+  },
+  tricolorStripe: {
+    flexDirection: "row",
+    height: 5,
+    width: "100%",
+  },
+  tricolorSegment: {
+    flex: 1,
+    height: "100%",
+  },
+  modalCloseBtn: {
+    position: "absolute",
+    top: 14,
+    right: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#F1F5F9",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+  },
+  modalCardContent: {
+    padding: Spacing.xl,
+    alignItems: "center",
+  },
+  successIconOuterRing: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    backgroundColor: "#DCFCE7",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#BBF7D0",
+    marginBottom: Spacing.md,
+  },
+  successIconInnerRing: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#15803D",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  modalGovBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#EFF6FF",
+    paddingHorizontal: 10,
+    paddingVertical: 3.5,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    marginBottom: Spacing.xs,
+  },
+  modalGovBadgeIcon: {
+    fontSize: 11,
+  },
+  modalGovBadgeText: {
+    color: "#1D4ED8",
+    fontSize: 8.5,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.5,
+  },
+  modalSuccessTitle: {
+    color: "#0F172A",
+    fontSize: Typography.lg,
+    fontWeight: Typography.bold,
+    textAlign: "center",
+    letterSpacing: -0.3,
+  },
+  modalSuccessSubtitle: {
+    color: "#64748B",
+    fontSize: Typography.xs,
+    textAlign: "center",
+    marginTop: 4,
+    lineHeight: 17,
+    paddingHorizontal: Spacing.xs,
+  },
+  dossierSummaryBox: {
+    width: "100%",
+    backgroundColor: "#F8FAFC",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    padding: Spacing.md,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.lg,
+  },
+  dossierSummaryTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  dossierSummaryLabel: {
+    color: "#64748B",
+    fontSize: 8.5,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.6,
+  },
+  dossierNumberText: {
+    color: "#0F172A",
+    fontSize: Typography.sm,
+    fontWeight: Typography.bold,
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace" }),
+    marginTop: 2,
+  },
+  modalStatusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3.5,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  modalStatusPillText: {
+    fontSize: 9,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.4,
+  },
+  dossierDivider: {
+    height: 1,
+    backgroundColor: "#E2E8F0",
+    marginVertical: 8,
+  },
+  dossierMetaRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 4,
+  },
+  dossierMetaLabel: {
+    color: "#64748B",
+    fontSize: 11,
+  },
+  dossierMetaValue: {
+    color: "#1E293B",
+    fontSize: 11,
+    fontWeight: Typography.semibold,
+    maxWidth: "68%",
+  },
+  modalActionButtonsCol: {
+    width: "100%",
+    gap: 9,
+  },
+  modalPrimaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#0F172A",
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  modalBtnIconBox: {
+    width: 26,
+    height: 26,
+    borderRadius: 6,
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalPrimaryBtnText: {
+    flex: 1,
+    color: "#FFFFFF",
+    fontSize: Typography.sm,
+    fontWeight: Typography.bold,
+    marginLeft: 10,
+  },
+  modalSecondaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "#F1F5F9",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: "#CBD5E1",
+  },
+  modalSecondaryBtnText: {
+    color: Colors.accent,
+    fontSize: Typography.sm,
+    fontWeight: Typography.bold,
+  },
+  modalDismissLink: {
+    alignItems: "center",
+    paddingVertical: 4,
+    marginTop: 2,
+  },
+  modalDismissLinkText: {
+    color: "#64748B",
+    fontSize: 11,
+    fontWeight: Typography.medium,
+    textDecorationLine: "underline",
   },
 });

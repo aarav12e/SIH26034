@@ -1,23 +1,67 @@
 import axios from "axios";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import Constants from "expo-constants";
 
-// Configurable API URL: checks EXPO_PUBLIC_API_URL, fallback to local LAN or cloud backend
-export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  "http://10.64.94.251:8000";
+function resolveApiBaseUrl(): string {
+  // 1. Dynamic detection via Expo Go bundler host IP
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    (Constants as any).manifest2?.extra?.expoGo?.debuggerHost ||
+    (Constants as any).manifest?.debuggerHost;
 
+  if (hostUri) {
+    const host = hostUri.split(":")[0];
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return `http://${host}:8000`;
+    }
+  }
+
+  // 2. Explicit environment variable
+  const envUrl = process.env.EXPO_PUBLIC_API_URL;
+  if (envUrl && envUrl.trim().length > 0) {
+    return envUrl.trim();
+  }
+
+  // 3. Fallback to active Mac LAN IP
+  return "http://10.184.249.117:8000";
+}
+
+export let API_BASE_URL = resolveApiBaseUrl();
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000, // 30s timeout for mobile camera image uploads & AI analysis
 });
 
+// Auto-sync custom stored server override
+SecureStore.getItemAsync("lm_api_url").then((customUrl) => {
+  if (customUrl && customUrl.startsWith("http")) {
+    API_BASE_URL = customUrl;
+    api.defaults.baseURL = customUrl;
+  }
+});
+
+export async function setApiBaseUrl(newUrl: string) {
+  let url = newUrl.trim();
+  if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    url = `http://${url}`;
+  }
+  if (!url.includes(":", 6)) {
+    url = `${url}:8000`;
+  }
+  API_BASE_URL = url;
+  api.defaults.baseURL = url;
+  await SecureStore.setItemAsync("lm_api_url", url);
+  return url;
+}
+
 api.interceptors.request.use(async (config) => {
   const token = await SecureStore.getItemAsync("lm_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
+
 
 // --- High-Speed Mobile Memory Cache Engine ---
 const memoryCache = new Map<string, { data: any; expiry: number }>();
@@ -324,16 +368,118 @@ export async function listViolations(result?: string, forceRefresh = false) {
 
 // ─── Rules ─────────────────────────────────────────────────────────────────
 
-export async function listRules(forceRefresh = false) {
+export const FALLBACK_RULE_VERSION: RuleVersionOut = {
+  id: "pcr-2011-latest",
+  version_label: "PCR 2011 (Amended 2024)",
+  effective_from: "2011-11-01",
+  is_published: true,
+  source_document: "Legal Metrology (Packaged Commodities) Rules, 2011 Gazette",
+  rules: [
+    {
+      id: "r-name-addr",
+      code: "RULE-6-1-A",
+      title: "Name & Address of Manufacturer / Packer",
+      section_reference: "Rule 6(1)(a)",
+      description: "Every package shall bear the name and complete physical address of the manufacturer, or where manufacturer is not packer, both entities including street, city, state, and 6-digit postal PIN code.",
+      field_key: "manufacturer_name",
+      test_logic: "presence_and_pin_format",
+      severity: "critical",
+    },
+    {
+      id: "r-net-qty",
+      code: "RULE-6-1-B",
+      title: "Net Quantity Declaration in Standard SI Units",
+      section_reference: "Rule 6(1)(b)",
+      description: "Net quantity in standard metric units of weight or measure (g, kg, ml, L). Non-metric notations like 'gms' or 'kilos' constitute a statutory breach under First Schedule.",
+      field_key: "net_quantity",
+      test_logic: "metric_units_compliance",
+      severity: "critical",
+    },
+    {
+      id: "r-mfg-date",
+      code: "RULE-6-1-C",
+      title: "Month and Year of Manufacture / Pre-packing",
+      section_reference: "Rule 6(1)(c)",
+      description: "Unambiguous statement of the month and year of manufacture, packaging, or pre-packing. For imported commodities, month and year of import must be declared.",
+      field_key: "mfg_date",
+      test_logic: "month_year_presence",
+      severity: "high",
+    },
+    {
+      id: "r-mrp",
+      code: "RULE-6-1-D",
+      title: "Maximum Retail Price (MRP) & Inclusive of All Taxes",
+      section_reference: "Rule 6(1)(d)",
+      description: "Retail sale price clearly printed with the Indian Rupee symbol (₹) and the mandatory qualifier 'Inclusive of all taxes'. Dual MRP or price alterations are strictly prohibited under Rule 18.",
+      field_key: "mrp",
+      test_logic: "rupee_symbol_inclusive_taxes",
+      severity: "critical",
+    },
+    {
+      id: "r-usp",
+      code: "RULE-6-1-E",
+      title: "Unit Sale Price (USP)",
+      section_reference: "Rule 6(1)(e)",
+      description: "Mandatory price per gram or milliliter for packages under 1kg/1L, and per kilogram or liter for packages containing over 1kg/1L to facilitate direct price comparison.",
+      field_key: "unit_sale_price",
+      test_logic: "unit_math_accuracy",
+      severity: "medium",
+    },
+    {
+      id: "r-consumer-care",
+      code: "RULE-6-1-F",
+      title: "Consumer Care & Grievance Redressal Contact",
+      section_reference: "Rule 6(1)(f)",
+      description: "Every package must prominently state the official name, complete address, active telephone number, and valid email address of the designated grievance redressal officer.",
+      field_key: "consumer_care",
+      test_logic: "email_phone_presence",
+      severity: "high",
+    },
+    {
+      id: "r-country-origin",
+      code: "RULE-6-1-G",
+      title: "Country of Origin for Imported Commodities",
+      section_reference: "Rule 6(1)(g)",
+      description: "Every imported pre-packaged commodity sold in India must unambiguously declare the country of origin.",
+      field_key: "country_of_origin",
+      test_logic: "country_name_validity",
+      severity: "high",
+    },
+  ],
+};
+
+export async function listRules(forceRefresh = false): Promise<RuleVersionOut> {
   const cacheKey = "rules:latest";
   if (!forceRefresh) {
     const cached = getCached<RuleVersionOut>(cacheKey);
-    if (cached) return cached;
+    if (cached && cached.rules && cached.rules.length > 0) return cached;
   }
 
-  const { data } = await api.get<RuleVersionOut>("/rules/latest");
-  setCached(cacheKey, data, 300000); // 5 min cache — rules rarely change
-  return data;
+  // 1. Try /rules/latest
+  try {
+    const { data } = await api.get<RuleVersionOut>("/rules/latest");
+    if (data && data.rules && data.rules.length > 0) {
+      setCached(cacheKey, data, 300000); // 5 min cache
+      return data;
+    }
+  } catch {
+    // Continue to fallback
+  }
+
+  // 2. Try /rules/versions
+  try {
+    const { data: versions } = await api.get<RuleVersionOut[]>("/rules/versions");
+    if (Array.isArray(versions) && versions.length > 0 && versions[0].rules && versions[0].rules.length > 0) {
+      setCached(cacheKey, versions[0], 300000);
+      return versions[0];
+    }
+  } catch {
+    // Continue to offline fallback
+  }
+
+  // 3. Fallback to statutory rules catalog
+  setCached(cacheKey, FALLBACK_RULE_VERSION, 300000);
+  return FALLBACK_RULE_VERSION;
 }
 
 // ─── Dashboard Stats ───────────────────────────────────────────────────────

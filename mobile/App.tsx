@@ -31,6 +31,7 @@ import RulesScreen from "./screens/RulesScreen";
 import ComplaintsScreen from "./screens/ComplaintsScreen";
 import HealthGuideScreen from "./screens/HealthGuideScreen";
 import { Colors, Typography, Radius, Spacing } from "./lib/theme";
+import { Icon } from "./components/Icon";
 
 // ── Type definitions ─────────────────────────────────────────────────────────
 
@@ -51,7 +52,7 @@ export type RootStackParamList = {
 export type MainTabParamList = {
   Home: undefined;
   Dashboard: undefined;
-  NewInspection: undefined;
+  NewInspection: { role?: string } | undefined;
   ViolationsTab: undefined;
   ProfileTab: undefined;
   ComplaintsTab: undefined;
@@ -66,19 +67,30 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 
 // ── Tab icon (zero font-loader dependency) ────────────────────────────────────
 
-type TabIconProps = { label: string; emoji: string; focused: boolean; isFab?: boolean };
+// ── Tab icon (Zero-dependency vector Icon component) ──────────────────────────
 
-function TabIcon({ label, emoji, focused, isFab }: TabIconProps) {
+type TabIconProps = {
+  label: string;
+  iconName: string;
+  focused: boolean;
+  isFab?: boolean;
+};
+
+function TabIcon({ label, iconName, focused, isFab }: TabIconProps) {
   if (isFab) {
     return (
       <View style={[fabStyles.fab, focused && fabStyles.fabActive]}>
-        <Text style={fabStyles.fabText}>📷</Text>
+        <Icon name="camera" size={22} color="#FFFFFF" />
       </View>
     );
   }
   return (
     <View style={[tabIconStyles.wrap, focused && tabIconStyles.wrapActive]}>
-      <Text style={tabIconStyles.emoji}>{emoji}</Text>
+      <Icon
+        name={iconName}
+        size={18}
+        color={focused ? Colors.navActive : Colors.navInactive}
+      />
       <Text style={[tabIconStyles.label, focused && tabIconStyles.labelActive]}>{label}</Text>
     </View>
   );
@@ -107,8 +119,6 @@ const fabStyles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 12,
   },
-  fabText: { fontSize: 24, lineHeight: 28 },
-  fabTextActive: { color: "#FFFFFF" },
 });
 
 const tabIconStyles = StyleSheet.create({
@@ -117,10 +127,9 @@ const tabIconStyles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: Radius.lg,
-    gap: 2,
+    gap: 3,
   },
   wrapActive: { backgroundColor: "rgba(37,99,235,0.08)" },
-  emoji: { fontSize: 20, lineHeight: 24 },
   label: {
     fontSize: 9,
     color: Colors.navInactive,
@@ -135,7 +144,7 @@ const tabIconStyles = StyleSheet.create({
 function HeaderTitle({ role }: { role: string }) {
   const subtitle =
     role === "consumer"
-      ? "Consumer Protection & Nutri-Score"
+      ? "Consumer Protection & FSSAI INR"
       : role === "admin"
       ? "Supervisor Command & Redressal"
       : "Legal Metrology Field Inspection";
@@ -143,7 +152,7 @@ function HeaderTitle({ role }: { role: string }) {
   return (
     <View style={headerStyles.row}>
       <View style={headerStyles.logoBox}>
-        <Text style={headerStyles.logoText}>🛡</Text>
+        <Icon name="shield-checkmark" size={16} color="#FFFFFF" />
       </View>
       <View>
         <Text style={headerStyles.title}>NirikshanAI</Text>
@@ -163,7 +172,6 @@ const headerStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  logoText: { fontSize: 16 },
   title: { color: Colors.textPrimary, fontSize: Typography.md, fontWeight: Typography.bold },
   subtitle: { color: Colors.textSecondary, fontSize: 10 },
 });
@@ -223,14 +231,16 @@ function MainTabs({ route }: any) {
       }}
     >
       {isConsumer ? (
-        // ── Public / Citizen Tabs ──
         <>
           <Tab.Screen
             name="NewInspection"
             component={ScanCheckScreen}
+            initialParams={{ role: "consumer" }}
             options={{
               title: "Scan & Check",
-              tabBarIcon: ({ focused }) => <TabIcon emoji="" label="" focused={focused} isFab />,
+              tabBarIcon: ({ focused }) => (
+                <TabIcon iconName="camera" label="Scan" focused={focused} isFab />
+              ),
             }}
           />
           <Tab.Screen
@@ -239,7 +249,7 @@ function MainTabs({ route }: any) {
             options={{
               title: "My Complaints",
               tabBarIcon: ({ focused }) => (
-                <TabIcon emoji="📑" label="Complaints" focused={focused} />
+                <TabIcon iconName="clipboard" label="Complaints" focused={focused} />
               ),
             }}
           />
@@ -247,9 +257,9 @@ function MainTabs({ route }: any) {
             name="HealthGuideTab"
             component={HealthGuideScreen}
             options={{
-              title: "Health & Nutri-Score",
+              title: "FSSAI Food Rating",
               tabBarIcon: ({ focused }) => (
-                <TabIcon emoji="🥗" label="Nutri-Score" focused={focused} />
+                <TabIcon iconName="shield-checkmark" label="FSSAI INR" focused={focused} />
               ),
             }}
           />
@@ -259,7 +269,7 @@ function MainTabs({ route }: any) {
             options={{
               title: "Profile",
               tabBarIcon: ({ focused }) => (
-                <TabIcon emoji="👤" label="Profile" focused={focused} />
+                <TabIcon iconName="person" label="Profile" focused={focused} />
               ),
             }}
           />
@@ -273,7 +283,7 @@ function MainTabs({ route }: any) {
             options={{
               title: "Dashboard",
               tabBarIcon: ({ focused }) => (
-                <TabIcon emoji="⊞" label="Dashboard" focused={focused} />
+                <TabIcon iconName="grid" label="Dashboard" focused={focused} />
               ),
             }}
           />
@@ -283,16 +293,19 @@ function MainTabs({ route }: any) {
             options={{
               title: "All Cases",
               tabBarIcon: ({ focused }) => (
-                <TabIcon emoji="📋" label="All Cases" focused={focused} />
+                <TabIcon iconName="clipboard" label="All Cases" focused={focused} />
               ),
             }}
           />
           <Tab.Screen
             name="NewInspection"
             component={ScanCheckScreen}
+            initialParams={{ role: "admin" }}
             options={{
               title: "Scan & Check",
-              tabBarIcon: ({ focused }) => <TabIcon emoji="" label="" focused={focused} isFab />,
+              tabBarIcon: ({ focused }) => (
+                <TabIcon iconName="camera" label="Scan" focused={focused} isFab />
+              ),
             }}
           />
           <Tab.Screen
@@ -301,7 +314,7 @@ function MainTabs({ route }: any) {
             options={{
               title: "Public Grievances",
               tabBarIcon: ({ focused }) => (
-                <TabIcon emoji="⚖️" label="Grievances" focused={focused} />
+                <TabIcon iconName="scales" label="Grievances" focused={focused} />
               ),
             }}
           />
@@ -311,7 +324,7 @@ function MainTabs({ route }: any) {
             options={{
               title: "Profile",
               tabBarIcon: ({ focused }) => (
-                <TabIcon emoji="👤" label="Profile" focused={focused} />
+                <TabIcon iconName="person" label="Profile" focused={focused} />
               ),
             }}
           />
@@ -325,7 +338,7 @@ function MainTabs({ route }: any) {
             options={{
               title: "My Cases",
               tabBarIcon: ({ focused }) => (
-                <TabIcon emoji="📋" label="My Cases" focused={focused} />
+                <TabIcon iconName="clipboard" label="My Cases" focused={focused} />
               ),
             }}
           />
@@ -335,16 +348,19 @@ function MainTabs({ route }: any) {
             options={{
               title: "Violations",
               tabBarIcon: ({ focused }) => (
-                <TabIcon emoji="⚠" label="Violations" focused={focused} />
+                <TabIcon iconName="warning" label="Violations" focused={focused} />
               ),
             }}
           />
           <Tab.Screen
             name="NewInspection"
             component={ScanCheckScreen}
+            initialParams={{ role: "inspector" }}
             options={{
               title: "Scan & Check",
-              tabBarIcon: ({ focused }) => <TabIcon emoji="" label="" focused={focused} isFab />,
+              tabBarIcon: ({ focused }) => (
+                <TabIcon iconName="camera" label="Scan" focused={focused} isFab />
+              ),
             }}
           />
           <Tab.Screen
@@ -352,7 +368,9 @@ function MainTabs({ route }: any) {
             component={RulesScreen}
             options={{
               title: "Statutory Rules",
-              tabBarIcon: ({ focused }) => <TabIcon emoji="📖" label="Rules" focused={focused} />,
+              tabBarIcon: ({ focused }) => (
+                <TabIcon iconName="book" label="Rules" focused={focused} />
+              ),
             }}
           />
           <Tab.Screen
@@ -361,7 +379,7 @@ function MainTabs({ route }: any) {
             options={{
               title: "Profile",
               tabBarIcon: ({ focused }) => (
-                <TabIcon emoji="👤" label="Profile" focused={focused} />
+                <TabIcon iconName="person" label="Profile" focused={focused} />
               ),
             }}
           />
@@ -437,7 +455,7 @@ export default function App() {
         <Stack.Screen
           name="HealthGuide"
           component={HealthGuideScreen}
-          options={{ title: "Nutri-Score Guide" }}
+          options={{ title: "FSSAI Indian Nutrition Rating (INR)" }}
         />
       </Stack.Navigator>
     </NavigationContainer>

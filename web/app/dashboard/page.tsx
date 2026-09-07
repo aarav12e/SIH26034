@@ -30,6 +30,8 @@ import {
   Camera,
   ShieldCheck,
   Zap,
+  Landmark,
+  Scale,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -60,52 +62,101 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
-      {/* Header Banner with Forest & Slate Theme */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 bg-gradient-to-r from-forest-950 via-slate-900 to-forest-900 p-5 sm:p-8 rounded-2xl sm:rounded-3xl text-white shadow-2xl relative overflow-hidden border border-forest-800/40">
-        <div className="relative z-10 space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest-500/20 border border-forest-400/30 text-forest-300 text-xs font-extrabold tracking-wide">
-            <Activity size={13} className="animate-pulse text-emerald-400" />
-            <span>Market Surveillance Engine · Active</span>
+      {/* Government of India Official Legal Metrology Command Center Header */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs p-5 sm:p-7 relative overflow-hidden">
+        {/* Tricolor Government Ribbon */}
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-slate-200 to-emerald-600" />
+
+        <div className="space-y-4">
+          {/* Official Department Identifier & Grid Status */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200/80">
+                <span className="text-sm leading-none" role="img" aria-label="India flag">🇮🇳</span>
+                <span>भारत सरकार · Government of India</span>
+              </span>
+              <span className="text-slate-300 hidden sm:inline">•</span>
+              <span className="text-xs font-semibold text-slate-600 hidden md:inline">
+                उपभोक्ता मामले विभाग · Department of Consumer Affairs
+              </span>
+              <span className="text-slate-300 hidden lg:inline">•</span>
+              <span className="text-[11px] font-medium text-slate-500 hidden lg:inline">
+                Legal Metrology Division (Package Commodities Section)
+              </span>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold text-xs ml-auto">
+              <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+              <span>National Surveillance Grid Active</span>
+            </div>
           </div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-white">
-            Legal Metrology Command Center
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-            Real-time compliance monitoring, automated package declaration verification, and statutory enforcement
-            tracking under the Legal Metrology (Packaged Commodities) Rules, 2011.
-          </p>
+
+          {/* Main Title, Mandate & Action Buttons */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            <div className="flex items-start gap-3.5 max-w-3xl">
+              <div className="w-11 h-11 rounded-xl bg-forest-50 border border-forest-200/80 flex items-center justify-center shrink-0 text-forest-700 mt-0.5 shadow-2xs">
+                <Landmark size={22} className="stroke-[2.2]" />
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">
+                    Legal Metrology Command Center
+                  </h1>
+                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                    PORTAL v2.4
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Central statutory surveillance &amp; declaration auditing console under the{" "}
+                  <strong className="text-slate-800 font-semibold">Legal Metrology Act, 2009</strong> and the{" "}
+                  <strong className="text-slate-800 font-semibold">Legal Metrology (Packaged Commodities) Rules, 2011</strong>.
+                </p>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200/70 px-2 py-0.5 rounded">
+                    <ShieldCheck size={12} className="text-forest-600" />
+                    Rule 6 Mandatory Declarations
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200/70 px-2 py-0.5 rounded">
+                    <Scale size={12} className="text-forest-600" />
+                    Rule 18 Dual MRP &amp; Unit Pricing
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200/70 px-2 py-0.5 rounded">
+                    <Activity size={12} className="text-forest-600" />
+                    Sec 65B Certified Audit Trail
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0 pt-2 lg:pt-0">
+              <button
+                type="button"
+                onClick={() => openScan("camera")}
+                className="bg-forest-800 hover:bg-forest-900 text-white px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs transition-colors cursor-pointer border border-forest-900"
+              >
+                <Camera size={16} className="stroke-[2.2]" />
+                <span>Scan Product</span>
+              </button>
+
+              <Link
+                href="/violations"
+                className="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs"
+              >
+                <AlertTriangle size={14} />
+                <span>Violations Queue</span>
+              </Link>
+
+              <Link
+                href="/inspections"
+                className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors shadow-2xs"
+              >
+                <span>All Records</span>
+                <ArrowRight size={13} />
+              </Link>
+            </div>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 relative z-10">
-          <button
-            type="button"
-            onClick={() => openScan("camera")}
-            className="btn-forest px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-forest-950/40 hover:scale-105 transition-all cursor-pointer border border-white/20"
-          >
-            <Camera size={16} className="stroke-[2.2]" />
-            <span>Scan Product</span>
-          </button>
-
-          <Link
-            href="/violations"
-            className="inline-flex items-center gap-1.5 sm:gap-2 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl text-xs font-bold transition-all shadow-sm"
-          >
-            <AlertTriangle size={14} />
-            <span>Violations Queue</span>
-          </Link>
-
-          <Link
-            href="/inspections"
-            className="inline-flex items-center gap-1.5 sm:gap-2 bg-white/10 hover:bg-white/20 border border-white/15 text-white px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl text-xs font-bold transition-all"
-          >
-            <span>All Records</span>
-            <ArrowRight size={13} />
-          </Link>
-        </div>
-
-        {/* Ambient Decorative Orbs */}
-        <div className="absolute -right-20 -top-20 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-forest-600/15 rounded-full blur-3xl pointer-events-none" />
       </div>
 
       {/* KPI Stats Grid */}

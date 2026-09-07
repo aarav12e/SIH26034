@@ -61,6 +61,8 @@ export default function LoginModal({ isOpen, onClose, onSuccess }: LoginModalPro
       const data = await login(e, p);
       localStorage.setItem("lm_token", data.access_token);
       localStorage.setItem("lm_user", JSON.stringify(data.user));
+      window.dispatchEvent(new Event("storage"));
+      window.dispatchEvent(new CustomEvent("lm_auth_change", { detail: data.user }));
       onSuccess?.();
       onClose();
       router.push("/dashboard");

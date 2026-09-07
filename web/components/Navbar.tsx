@@ -39,19 +39,32 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("lm_user");
-      if (stored) {
-        setUser(JSON.parse(stored));
+    function loadUser() {
+      try {
+        const stored = localStorage.getItem("lm_user");
+        if (stored) {
+          setUser(JSON.parse(stored));
+        } else {
+          setUser(null);
+        }
+      } catch {
+        setUser(null);
       }
-    } catch {
-      setUser(null);
     }
+    loadUser();
+    window.addEventListener("storage", loadUser);
+    window.addEventListener("lm_auth_change", loadUser);
+    return () => {
+      window.removeEventListener("storage", loadUser);
+      window.removeEventListener("lm_auth_change", loadUser);
+    };
   }, []);
 
   function handleLogout() {
     localStorage.removeItem("lm_token");
     localStorage.removeItem("lm_user");
+    window.dispatchEvent(new Event("storage"));
+    window.dispatchEvent(new CustomEvent("lm_auth_change", { detail: null }));
     setUser(null);
     setUserMenuOpen(false);
     router.push("/");

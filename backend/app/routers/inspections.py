@@ -106,7 +106,7 @@ async def quick_scan_commodity(
 ):
     """Instant AI Legal Metrology packaging scanner.
     Analyzes one or multiple uploaded photos/surfaces (Front PDP, Back Panel, Side Panels)
-    against Rule 6 of the Legal Metrology (PC) Rules, 2011 and European Nutri-Score.
+    against Rule 6 of the Legal Metrology (PC) Rules, 2011 and FSSAI Indian Nutrition Rating (INR).
     Rejects non-commodity images and extracts authentic declarations across all faces.
     """
     images_to_audit: list[tuple[bytes, str]] = []

@@ -1,7 +1,8 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Shield, Scale, Lock, ExternalLink, CheckCircle2 } from "lucide-react";
+import { Shield, Scale, Lock, ExternalLink, CheckCircle2, ArrowRight } from "lucide-react";
 
 interface FooterProps {
   onOpenLogin?: () => void;
@@ -9,6 +10,30 @@ interface FooterProps {
 }
 
 export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps) {
+  const [user, setUser] = useState<{ full_name: string; role: string; email: string } | null>(null);
+
+  useEffect(() => {
+    function loadUser() {
+      try {
+        const stored = localStorage.getItem("lm_user");
+        if (stored) {
+          setUser(JSON.parse(stored));
+        } else {
+          setUser(null);
+        }
+      } catch {
+        setUser(null);
+      }
+    }
+    loadUser();
+    window.addEventListener("storage", loadUser);
+    window.addEventListener("lm_auth_change", loadUser);
+    return () => {
+      window.removeEventListener("storage", loadUser);
+      window.removeEventListener("lm_auth_change", loadUser);
+    };
+  }, []);
+
   function handleLink(path: string) {
     if (onNavigateProtected) {
       onNavigateProtected(path);
@@ -130,21 +155,45 @@ export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps
               Official Access
             </span>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
-                <Lock size={12} className="text-forest-700" />
-                <span>Restricted Portal</span>
-              </div>
-              <p className="text-[11px] text-slate-500 leading-snug">
-                Authorized field officers and central administrators only.
-              </p>
-              {onOpenLogin && (
-                <button
-                  type="button"
-                  onClick={onOpenLogin}
-                  className="w-full py-2 px-3 rounded-lg bg-forest-850 hover:bg-forest-900 text-white font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
-                >
-                  <span>Sign In to Console</span>
-                </button>
+              {user ? (
+                <>
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-800">
+                    <CheckCircle2 size={13} className="text-emerald-600" />
+                    <span>Active Session</span>
+                  </div>
+                  <p className="text-[11px] text-slate-800 font-semibold leading-snug truncate">
+                    {user.full_name || user.email}
+                  </p>
+                  <p className="text-[10px] text-slate-500 font-medium">
+                    {user.role === "admin" ? "Central Admin HQ" : "Field Legal Metrology Officer"}
+                  </p>
+                  <Link
+                    href="/dashboard"
+                    className="w-full py-2 px-3 rounded-lg bg-forest-850 hover:bg-forest-900 text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-2xs"
+                  >
+                    <span>Enter Dashboard</span>
+                    <ArrowRight size={13} />
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                    <Lock size={12} className="text-forest-700" />
+                    <span>Restricted Portal</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 leading-snug">
+                    Authorized field officers and central administrators only.
+                  </p>
+                  {onOpenLogin && (
+                    <button
+                      type="button"
+                      onClick={onOpenLogin}
+                      className="w-full py-2 px-3 rounded-lg bg-forest-850 hover:bg-forest-900 text-white font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                    >
+                      <span>Sign In to Console</span>
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>
