@@ -645,8 +645,7 @@ export async function quickScanCommodity(
 
   // 1. Attempt primary API endpoint
   const primaryController = new AbortController();
-  const primaryTimeoutMs = isLocalTarget ? 4000 : 60000; // Fast 4s timeout for local LAN test, 60s for direct cloud
-  const primaryTimeoutId = setTimeout(() => primaryController.abort(), primaryTimeoutMs);
+  const primaryTimeoutId = setTimeout(() => primaryController.abort(), 60000); // 60s timeout for full AI multimodal analysis
 
   try {
     res = await fetch(`${API_BASE_URL}/inspections/quick-scan`, {
