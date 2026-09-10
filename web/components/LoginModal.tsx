@@ -67,7 +67,12 @@ export default function LoginModal({ isOpen, onClose, onSuccess }: LoginModalPro
       onClose();
       router.push("/dashboard");
     } catch (err: any) {
-      setError(err?.response?.data?.detail || "Authentication failed. Check your credentials.");
+      setError(
+        err?.response?.data?.detail ||
+          (err?.message?.includes("Network") || !err?.response
+            ? `Connection error: Unable to reach backend. Please ensure backend server is running.`
+            : "Authentication failed. Check your credentials.")
+      );
     } finally {
       setLoading(false);
     }

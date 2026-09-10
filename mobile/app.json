@@ -6,6 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "newArchEnabled": false,
     "platforms": [
       "android",
       "ios"
@@ -23,15 +24,25 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#F8FAFC"
-      }
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "plugins": [
       [
         "expo-camera",
         {
-          "cameraPermission": "NirikshanAI needs camera access to capture package images for inspection."
+          "cameraPermission": "NirikshanAI needs camera access to capture package images for inspection.",
+          "recordAudioPermission": "NirikshanAI needs microphone access for video capture."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "apiUrl": "https://nirikshan-ai-backend.onrender.com",
+      "eas": {
+        "projectId": "76c3c314-492f-45d9-b68b-5c872b0bcafd"
+      }
+    }
   }
 }

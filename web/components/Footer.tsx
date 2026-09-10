@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Shield, Scale, Lock, ExternalLink, CheckCircle2, ArrowRight } from "lucide-react";
+import clsx from "clsx";
 
 interface FooterProps {
   onOpenLogin?: () => void;
@@ -10,6 +12,8 @@ interface FooterProps {
 }
 
 export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps) {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const [user, setUser] = useState<{ full_name: string; role: string; email: string } | null>(null);
 
   useEffect(() => {
@@ -41,31 +45,44 @@ export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps
   }
 
   return (
-    <footer className="bg-white text-slate-600 border-t border-slate-200/90 text-xs mt-auto font-sans">
+    <footer className={clsx(
+      "text-xs mt-auto font-sans transition-colors",
+      isHome
+        ? "bg-slate-950/60 backdrop-blur-md text-slate-400 border-t border-white/10"
+        : "bg-white text-slate-600 border-t border-slate-200 shadow-2xs"
+    )}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-8 lg:gap-12">
           {/* Brand & Regulatory Information */}
           <div className="space-y-4 md:col-span-5">
             <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-forest-850 text-white shadow-xs">
+              <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-600 text-white shadow-xs">
                 <Shield size={18} className="stroke-[2.2]" />
               </div>
               <div>
-                <span className="text-base font-extrabold text-slate-900 tracking-tight block leading-tight">
-                  Nirikshan<span className="text-forest-800">AI</span>
+                <span className={clsx(
+                  "text-base font-extrabold tracking-tight block leading-tight",
+                  isHome ? "text-white" : "text-slate-900"
+                )}>
+                  Nirikshan<span className={isHome ? "text-emerald-400" : "text-forest-750"}>AI</span>
                 </span>
-                <span className="text-[11px] text-slate-500 font-medium block">
+                <span className={clsx("text-[11px] font-medium block", isHome ? "text-slate-400" : "text-slate-500")}>
                   Legal Metrology Enforcement System
                 </span>
               </div>
             </div>
 
-            <p className="text-xs text-slate-500 max-w-sm leading-relaxed font-normal">
+            <p className={clsx("text-xs max-w-sm leading-relaxed font-normal", isHome ? "text-slate-400" : "text-slate-500")}>
               Official statutory compliance verification platform aligned with the Legal Metrology Act, 2009
               and the Legal Metrology (Packaged Commodities) Rules, 2011 (as amended).
             </p>
 
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-slate-100/90 border border-slate-200 text-slate-600 text-[11px] font-medium">
+            <div className={clsx(
+              "inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-[11px] font-medium border",
+              isHome
+                ? "bg-slate-900/80 border-slate-700/80 text-slate-300"
+                : "bg-slate-50 border-slate-200 text-slate-700"
+            )}>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               <span>Department of Consumer Affairs · Government of India</span>
             </div>
@@ -73,33 +90,36 @@ export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps
 
           {/* Regulatory Portals */}
           <div className="space-y-3 md:col-span-3">
-            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
+            <span className={clsx(
+              "text-xs font-bold uppercase tracking-wider block",
+              isHome ? "text-white" : "text-slate-900"
+            )}>
               Enforcement Portals
             </span>
-            <ul className="space-y-2 text-slate-600">
+            <ul className={clsx("space-y-2", isHome ? "text-slate-300" : "text-slate-600")}>
               <li>
                 <button
                   type="button"
                   onClick={() => handleLink("/dashboard")}
-                  className="hover:text-forest-850 font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5"
+                  className={clsx("font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5", isHome ? "hover:text-emerald-400" : "hover:text-forest-850")}
                 >
-                  <span>Inspector & Admin Dashboard</span>
+                  <span>Inspector &amp; Admin Dashboard</span>
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => handleLink("/inspections")}
-                  className="hover:text-forest-850 font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5"
+                  className={clsx("font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5", isHome ? "hover:text-emerald-400" : "hover:text-forest-850")}
                 >
-                  <span>Inspection Records & Dossiers</span>
+                  <span>Inspection Records &amp; Dossiers</span>
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => handleLink("/rules")}
-                  className="hover:text-forest-850 font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5"
+                  className={clsx("font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5", isHome ? "hover:text-emerald-400" : "hover:text-forest-850")}
                 >
                   <span>Statutory Rules Gazette (PCR 2011)</span>
                 </button>
@@ -108,16 +128,16 @@ export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps
                 <button
                   type="button"
                   onClick={() => handleLink("/violations")}
-                  className="hover:text-forest-850 font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5"
+                  className={clsx("font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5", isHome ? "hover:text-emerald-400" : "hover:text-forest-850")}
                 >
-                  <span>Breach & Violation Queue</span>
+                  <span>Breach &amp; Violation Queue</span>
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => handleLink("/products")}
-                  className="hover:text-forest-850 font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5"
+                  className={clsx("font-medium transition-colors cursor-pointer text-left flex items-center gap-1.5", isHome ? "hover:text-emerald-400" : "hover:text-forest-850")}
                 >
                   <span>Commodity Standards Registry</span>
                 </button>
@@ -127,49 +147,63 @@ export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps
 
           {/* Statutory Provisions */}
           <div className="space-y-3 md:col-span-2">
-            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
+            <span className={clsx(
+              "text-xs font-bold uppercase tracking-wider block",
+              isHome ? "text-white" : "text-slate-900"
+            )}>
               Legal Framework
             </span>
-            <ul className="space-y-2 text-slate-500 font-medium">
+            <ul className={clsx("space-y-2 font-medium", isHome ? "text-slate-400" : "text-slate-500")}>
               <li>
-                <span className="hover:text-slate-800 transition-colors block">Rule 6(1) Declarations</span>
+                <span className={clsx("transition-colors block", isHome ? "hover:text-slate-200" : "hover:text-slate-800")}>Rule 6(1) Declarations</span>
               </li>
               <li>
-                <span className="hover:text-slate-800 transition-colors block">Second Schedule Packs</span>
+                <span className={clsx("transition-colors block", isHome ? "hover:text-slate-200" : "hover:text-slate-800")}>Second Schedule Packs</span>
               </li>
               <li>
-                <span className="hover:text-slate-800 transition-colors block">Section 36 Penalty Slabs</span>
+                <span className={clsx("transition-colors block", isHome ? "hover:text-slate-200" : "hover:text-slate-800")}>Section 36 Penalty Slabs</span>
               </li>
               <li>
-                <span className="hover:text-slate-800 transition-colors block">Section 65B Evidence Act</span>
+                <span className={clsx("transition-colors block", isHome ? "hover:text-slate-200" : "hover:text-slate-800")}>Section 65B Evidence Act</span>
               </li>
               <li>
-                <span className="hover:text-slate-800 transition-colors block">Compounding Rules</span>
+                <span className={clsx("transition-colors block", isHome ? "hover:text-slate-200" : "hover:text-slate-800")}>Compounding Rules</span>
               </li>
             </ul>
           </div>
 
           {/* Official Access */}
           <div className="space-y-3 md:col-span-2">
-            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
+            <span className={clsx(
+              "text-xs font-bold uppercase tracking-wider block",
+              isHome ? "text-white" : "text-slate-900"
+            )}>
               Official Access
             </span>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div className={clsx(
+              "p-3 rounded-xl border space-y-2.5",
+              isHome ? "bg-slate-900/80 border-slate-700/80" : "bg-slate-50 border-slate-200"
+            )}>
               {user ? (
                 <>
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-800">
-                    <CheckCircle2 size={13} className="text-emerald-600" />
+                  <div className={clsx("flex items-center gap-1.5 text-[11px] font-bold", isHome ? "text-emerald-400" : "text-emerald-700")}>
+                    <CheckCircle2 size={13} className={isHome ? "text-emerald-400" : "text-emerald-600"} />
                     <span>Active Session</span>
                   </div>
-                  <p className="text-[11px] text-slate-800 font-semibold leading-snug truncate">
+                  <p className={clsx("text-[11px] font-semibold leading-snug truncate", isHome ? "text-white" : "text-slate-900")}>
                     {user.full_name || user.email}
                   </p>
-                  <p className="text-[10px] text-slate-500 font-medium">
+                  <p className={clsx("text-[10px] font-medium", isHome ? "text-slate-400" : "text-slate-500")}>
                     {user.role === "admin" ? "Central Admin HQ" : "Field Legal Metrology Officer"}
                   </p>
                   <Link
                     href="/dashboard"
-                    className="w-full py-2 px-3 rounded-lg bg-forest-850 hover:bg-forest-900 text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-2xs"
+                    className={clsx(
+                      "w-full py-2 px-3 rounded-lg font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-2xs",
+                      isHome
+                        ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                        : "bg-forest-800 hover:bg-forest-900 text-white"
+                    )}
                   >
                     <span>Enter Dashboard</span>
                     <ArrowRight size={13} />
@@ -177,18 +211,23 @@ export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps
                 </>
               ) : (
                 <>
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
-                    <Lock size={12} className="text-forest-700" />
+                  <div className={clsx("flex items-center gap-1.5 text-[11px] font-bold", isHome ? "text-white" : "text-slate-800")}>
+                    <Lock size={12} className={isHome ? "text-emerald-400" : "text-forest-700"} />
                     <span>Restricted Portal</span>
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-snug">
+                  <p className={clsx("text-[11px] leading-snug", isHome ? "text-slate-400" : "text-slate-500")}>
                     Authorized field officers and central administrators only.
                   </p>
                   {onOpenLogin && (
                     <button
                       type="button"
                       onClick={onOpenLogin}
-                      className="w-full py-2 px-3 rounded-lg bg-forest-850 hover:bg-forest-900 text-white font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                      className={clsx(
+                        "w-full py-2 px-3 rounded-lg font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs",
+                        isHome
+                          ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                          : "bg-forest-800 hover:bg-forest-900 text-white"
+                      )}
                     >
                       <span>Sign In to Console</span>
                     </button>
@@ -200,15 +239,18 @@ export default function Footer({ onOpenLogin, onNavigateProtected }: FooterProps
         </div>
 
         {/* Bottom Sub-Bar */}
-        <div className="mt-12 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 font-normal">
+        <div className={clsx(
+          "mt-12 pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-normal",
+          isHome ? "border-slate-800 text-slate-400" : "border-slate-200 text-slate-500"
+        )}>
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
             <span>© {new Date().getFullYear()} NirikshanAI · Government of India. All rights reserved.</span>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+          <div className={clsx("flex flex-wrap items-center gap-4 text-[11px]", isHome ? "text-slate-400" : "text-slate-500")}>
             <span>Legal Metrology (Packaged Commodities) Rules, 2011</span>
-            <span className="hidden sm:inline text-slate-300">•</span>
-            <span className="font-mono text-slate-500">SHA-256 Tamper Evident</span>
+            <span className={clsx("hidden sm:inline", isHome ? "text-slate-600" : "text-slate-300")}>•</span>
+            <span className="font-mono">SHA-256 Tamper Evident</span>
           </div>
         </div>
       </div>

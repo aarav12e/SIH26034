@@ -690,13 +690,13 @@ export default function LoginScreen({ navigation }: Props) {
               <Text style={styles.modalTitle}>Backend Server Address</Text>
             </View>
             <Text style={styles.modalSub}>
-              Enter your Mac's LAN IP address running the NirikshanAI backend:
+              Enter your backend server or cloud API URL:
             </Text>
             <TextInput
               style={styles.modalInput}
               value={serverInputText}
               onChangeText={setServerInputText}
-              placeholder="http://10.184.249.117:8000"
+              placeholder="https://nirikshan-ai-backend.onrender.com"
               placeholderTextColor="#94A3B8"
               autoCapitalize="none"
               autoCorrect={false}

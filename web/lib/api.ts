@@ -4,8 +4,12 @@ export function getApiBaseUrl(): string {
   const envUrl = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL;
   if (typeof window !== "undefined") {
     const host = window.location.hostname;
-    // If running on phone/tablet over local Wi-Fi (e.g. 192.168.x.x), route to that host on port 8000
-    if (host !== "localhost" && host !== "127.0.0.1" && (!envUrl || envUrl.includes("localhost") || envUrl.includes("127.0.0.1"))) {
+    // When developing on localhost, automatically route to local FastAPI backend on port 8000
+    if (host === "localhost" || host === "127.0.0.1") {
+      return "http://localhost:8000";
+    }
+    // If running on mobile/tablet over local Wi-Fi (e.g. 192.168.x.x), route to that host on port 8000
+    if (!envUrl || envUrl.includes("localhost") || envUrl.includes("127.0.0.1")) {
       return `${window.location.protocol}//${host}:8000`;
     }
   }

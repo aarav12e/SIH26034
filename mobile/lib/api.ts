@@ -3,28 +3,25 @@ import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
 
+// Hardcoded environment configuration for standalone APK builds & distribution
+export const HARDCODED_API_URL = "https://nirikshan-ai-backend.onrender.com";
+export const PRODUCTION_API_URL = HARDCODED_API_URL;
+
 function resolveApiBaseUrl(): string {
-  // 1. Dynamic detection via Expo Go bundler host IP
-  const hostUri =
-    Constants.expoConfig?.hostUri ||
-    (Constants as any).manifest2?.extra?.expoGo?.debuggerHost ||
-    (Constants as any).manifest?.debuggerHost;
-
-  if (hostUri) {
-    const host = hostUri.split(":")[0];
-    if (host && host !== "localhost" && host !== "127.0.0.1") {
-      return `http://${host}:8000`;
-    }
-  }
-
-  // 2. Explicit environment variable
+  // 1. Check process.env (in local dev or when injected)
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
   if (envUrl && envUrl.trim().length > 0) {
-    return envUrl.trim();
+    return envUrl.trim().replace(/\/+$/, "");
   }
 
-  // 3. Fallback to active Mac LAN IP
-  return "http://10.184.249.117:8000";
+  // 2. Check app.json extra config (embedded in APK binary)
+  const extraUrl = Constants.expoConfig?.extra?.apiUrl;
+  if (extraUrl && typeof extraUrl === "string" && extraUrl.trim().length > 0) {
+    return extraUrl.trim().replace(/\/+$/, "");
+  }
+
+  // 3. Guaranteed hardcoded fallback for standalone APK builds
+  return HARDCODED_API_URL;
 }
 
 export let API_BASE_URL = resolveApiBaseUrl();
@@ -37,17 +34,22 @@ export const api = axios.create({
 // Auto-sync custom stored server override
 SecureStore.getItemAsync("lm_api_url").then((customUrl) => {
   if (customUrl && customUrl.startsWith("http")) {
-    API_BASE_URL = customUrl;
-    api.defaults.baseURL = customUrl;
+    const cleanUrl = customUrl.trim().replace(/\/+$/, "");
+    API_BASE_URL = cleanUrl;
+    api.defaults.baseURL = cleanUrl;
   }
 });
 
 export async function setApiBaseUrl(newUrl: string) {
-  let url = newUrl.trim();
+  let url = newUrl.trim().replace(/\/+$/, "");
   if (!url.startsWith("http://") && !url.startsWith("https://")) {
-    url = `http://${url}`;
+    if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(url) || url.startsWith("localhost")) {
+      url = `http://${url}`;
+    } else {
+      url = `https://${url}`;
+    }
   }
-  if (!url.includes(":", 6)) {
+  if (/^http:\/\/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(url) || url === "http://localhost") {
     url = `${url}:8000`;
   }
   API_BASE_URL = url;
@@ -55,6 +57,7 @@ export async function setApiBaseUrl(newUrl: string) {
   await SecureStore.setItemAsync("lm_api_url", url);
   return url;
 }
+
 
 api.interceptors.request.use(async (config) => {
   const token = await SecureStore.getItemAsync("lm_token");
