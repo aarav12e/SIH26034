@@ -614,12 +614,31 @@ export async function quickScanCommodity(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  // Use native fetch to preserve correct multipart boundary in React Native
-  const res = await fetch(`${API_BASE_URL}/inspections/quick-scan`, {
-    method: "POST",
-    headers,
-    body: formData,
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+  let res: Response;
+  try {
+    // Use native fetch to preserve correct multipart boundary in React Native
+    res = await fetch(`${API_BASE_URL}/inspections/quick-scan`, {
+      method: "POST",
+      headers,
+      body: formData,
+      signal: controller.signal,
+    });
+  } catch (networkErr: any) {
+    clearTimeout(timeoutId);
+    if (networkErr?.name === "AbortError") {
+      throw new Error(
+        "Request timed out. The cloud server may be waking up from sleep. Please try again in a few seconds."
+      );
+    }
+    throw new Error(
+      `Could not connect to NirikshanAI server (${API_BASE_URL}). Please verify your internet connection or try again.`
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (!res.ok) {
     let errorMsg = `Server error (${res.status})`;

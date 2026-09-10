@@ -314,7 +314,7 @@ export default function ScanCheckScreen({ navigation, route }: Props) {
     if (!cameraRef.current) return;
     try {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.88,
+        quality: 0.7,
         skipProcessing: false,
       });
       if (photo?.uri) {
@@ -337,7 +337,7 @@ export default function ScanCheckScreen({ navigation, route }: Props) {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 0.88,
+        quality: 0.7,
         allowsEditing: false,
         allowsMultipleSelection: true,
         selectionLimit: 4,
@@ -389,7 +389,14 @@ export default function ScanCheckScreen({ navigation, route }: Props) {
         err?.message ||
         err?.response?.data?.detail ||
         "Could not analyze image. Make sure the backend server is reachable and try again.";
-      Alert.alert("Analysis Alert", `${msg}\n\nPlease check network connection or retry capture.`);
+      Alert.alert(
+        "Analysis Notice",
+        `${msg}\n\nTap Retry to re-run the compliance check or verify your internet connection.`,
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: "Retry", onPress: () => executeAnalysis(imageUris) },
+        ]
+      );
       setScanResult(null);
     } finally {
       setAnalyzing(false);
