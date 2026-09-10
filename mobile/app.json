@@ -41,7 +41,7 @@
       "expo-font"
     ],
     "extra": {
-      "apiUrl": "https://nirikshan-ai-backend.onrender.com",
+      "apiUrl": "http://10.173.96.117:8000",
       "eas": {
         "projectId": "76c3c314-492f-45d9-b68b-5c872b0bcafd"
       }

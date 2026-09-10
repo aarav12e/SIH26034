@@ -3,8 +3,8 @@ import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
 
-// Hardcoded environment configuration for standalone APK builds & distribution
-export const HARDCODED_API_URL = "https://nirikshan-ai-backend.onrender.com";
+// Local backend configuration for physical device LAN communication
+export const HARDCODED_API_URL = "http://10.173.96.117:8000";
 export const PRODUCTION_API_URL = HARDCODED_API_URL;
 
 function resolveApiBaseUrl(): string {
@@ -20,7 +20,7 @@ function resolveApiBaseUrl(): string {
     return extraUrl.trim().replace(/\/+$/, "");
   }
 
-  // 3. Guaranteed hardcoded fallback for standalone APK builds
+  // 3. Guaranteed local backend fallback
   return HARDCODED_API_URL;
 }
 
@@ -28,7 +28,7 @@ export let API_BASE_URL = resolveApiBaseUrl();
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 30000, // 30s timeout for mobile camera image uploads & AI analysis
+  timeout: 60000, // 60s timeout for mobile camera image uploads & AI analysis
 });
 
 // Auto-sync custom stored server override
@@ -64,25 +64,6 @@ api.interceptors.request.use(async (config) => {
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
-
-// Automatic seamless cloud fallback if local development IP is unreachable
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-    if (
-      (!error.response || error.code === "ERR_NETWORK" || error.message?.includes("Network Error")) &&
-      originalRequest &&
-      !originalRequest._retry &&
-      API_BASE_URL !== PRODUCTION_API_URL
-    ) {
-      originalRequest._retry = true;
-      originalRequest.baseURL = PRODUCTION_API_URL;
-      return axios(originalRequest);
-    }
-    return Promise.reject(error);
-  }
-);
 
 
 // --- High-Speed Mobile Memory Cache Engine ---
@@ -641,55 +622,26 @@ export async function quickScanCommodity(
   }
 
   let res: Response;
-  const isLocalTarget = API_BASE_URL !== PRODUCTION_API_URL && (API_BASE_URL.includes("10.") || API_BASE_URL.includes("192.168.") || API_BASE_URL.includes("localhost") || API_BASE_URL.includes("127.0.0.1"));
-
-  // 1. Attempt primary API endpoint
-  const primaryController = new AbortController();
-  const primaryTimeoutId = setTimeout(() => primaryController.abort(), 60000); // 60s timeout for full AI multimodal analysis
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 60000); // 60s timeout for complete AI multimodal analysis
 
   try {
     res = await fetch(`${API_BASE_URL}/inspections/quick-scan`, {
       method: "POST",
       headers,
       body: formData,
-      signal: primaryController.signal,
+      signal: controller.signal,
     });
-  } catch (primaryErr: any) {
-    clearTimeout(primaryTimeoutId);
-
-    // 2. If local network failed and cloud fallback is available, attempt seamless cloud retry with a FRESH AbortController
-    if (API_BASE_URL !== PRODUCTION_API_URL) {
-      const fallbackController = new AbortController();
-      const fallbackTimeoutId = setTimeout(() => fallbackController.abort(), 60000);
-      try {
-        console.log(`[API] Primary (${API_BASE_URL}) unreachable, seamlessly switching to live cloud (${PRODUCTION_API_URL})`);
-        res = await fetch(`${PRODUCTION_API_URL}/inspections/quick-scan`, {
-          method: "POST",
-          headers,
-          body: formData,
-          signal: fallbackController.signal,
-        });
-      } catch (fallbackErr: any) {
-        clearTimeout(fallbackTimeoutId);
-        if (fallbackErr?.name === "AbortError") {
-          throw new Error("Analysis timed out. Please retry in a few seconds.");
-        }
-        throw new Error(
-          "Could not connect to NirikshanAI server. Please check your internet connection and try again."
-        );
-      } finally {
-        clearTimeout(fallbackTimeoutId);
-      }
-    } else {
-      if (primaryErr?.name === "AbortError") {
-        throw new Error("Analysis timed out. Please retry in a few seconds.");
-      }
-      throw new Error(
-        `Could not connect to NirikshanAI server (${API_BASE_URL}). Please verify your internet connection or try again.`
-      );
+  } catch (networkErr: any) {
+    clearTimeout(timeoutId);
+    if (networkErr?.name === "AbortError") {
+      throw new Error("Analysis timed out. Please retry in a few seconds.");
     }
+    throw new Error(
+      `Could not connect to NirikshanAI server (${API_BASE_URL}). Please verify that your phone is connected to the same Wi-Fi network as your computer.`
+    );
   } finally {
-    clearTimeout(primaryTimeoutId);
+    clearTimeout(timeoutId);
   }
 
   const rawBody = await res.text();
