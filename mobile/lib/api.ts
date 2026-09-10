@@ -640,39 +640,48 @@ export async function quickScanCommodity(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 60000);
-
   let res: Response;
+  const isLocalTarget = API_BASE_URL !== PRODUCTION_API_URL && (API_BASE_URL.includes("10.") || API_BASE_URL.includes("192.168.") || API_BASE_URL.includes("localhost") || API_BASE_URL.includes("127.0.0.1"));
+
+  // 1. Attempt primary API endpoint
+  const primaryController = new AbortController();
+  const primaryTimeoutMs = isLocalTarget ? 4000 : 60000; // Fast 4s timeout for local LAN test, 60s for direct cloud
+  const primaryTimeoutId = setTimeout(() => primaryController.abort(), primaryTimeoutMs);
+
   try {
-    // 1. Attempt primary API endpoint (local IP in dev, or cloud)
     res = await fetch(`${API_BASE_URL}/inspections/quick-scan`, {
       method: "POST",
       headers,
       body: formData,
-      signal: controller.signal,
+      signal: primaryController.signal,
     });
   } catch (primaryErr: any) {
-    // 2. If local network failed and cloud fallback is available, attempt seamless cloud retry
+    clearTimeout(primaryTimeoutId);
+
+    // 2. If local network failed and cloud fallback is available, attempt seamless cloud retry with a FRESH AbortController
     if (API_BASE_URL !== PRODUCTION_API_URL) {
+      const fallbackController = new AbortController();
+      const fallbackTimeoutId = setTimeout(() => fallbackController.abort(), 60000);
       try {
+        console.log(`[API] Primary (${API_BASE_URL}) unreachable, seamlessly switching to live cloud (${PRODUCTION_API_URL})`);
         res = await fetch(`${PRODUCTION_API_URL}/inspections/quick-scan`, {
           method: "POST",
           headers,
           body: formData,
-          signal: controller.signal,
+          signal: fallbackController.signal,
         });
       } catch (fallbackErr: any) {
-        clearTimeout(timeoutId);
+        clearTimeout(fallbackTimeoutId);
         if (fallbackErr?.name === "AbortError") {
           throw new Error("Analysis timed out. Please retry in a few seconds.");
         }
         throw new Error(
           "Could not connect to NirikshanAI server. Please check your internet connection and try again."
         );
+      } finally {
+        clearTimeout(fallbackTimeoutId);
       }
     } else {
-      clearTimeout(timeoutId);
       if (primaryErr?.name === "AbortError") {
         throw new Error("Analysis timed out. Please retry in a few seconds.");
       }
@@ -681,7 +690,7 @@ export async function quickScanCommodity(
       );
     }
   } finally {
-    clearTimeout(timeoutId);
+    clearTimeout(primaryTimeoutId);
   }
 
   const rawBody = await res.text();
