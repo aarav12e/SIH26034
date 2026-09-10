@@ -1,3 +1,5 @@
+"use client";
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchViolations, reviewViolation, batchReviewViolations } from "@/lib/api";
 import Badge from "@/components/Badge";
