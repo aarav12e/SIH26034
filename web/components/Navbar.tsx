@@ -23,6 +23,7 @@ import {
 import clsx from "clsx";
 import LoginModal from "./LoginModal";
 import { useTranslation, SUPPORTED_LANGUAGES, LanguageCode } from "@/lib/i18n";
+import { useToast } from "./Toast";
 
 interface NavbarProps {
   onOpenScan?: () => void;
@@ -30,6 +31,7 @@ interface NavbarProps {
 
 export default function Navbar({ onOpenScan }: NavbarProps) {
   const { language, setLanguage, t } = useTranslation();
+  const { toast } = useToast();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -77,6 +79,11 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
     window.dispatchEvent(new CustomEvent("lm_auth_change", { detail: null }));
     setUser(null);
     setUserMenuOpen(false);
+    toast({
+      type: "info",
+      title: "Officer Signed Out",
+      message: "Your session has been securely closed.",
+    });
     router.push("/");
   }
 
@@ -284,6 +291,11 @@ export default function Navbar({ onOpenScan }: NavbarProps) {
                       onClick={() => {
                         setLanguage(l.code);
                         setLangDropdownOpen(false);
+                        toast({
+                          type: "success",
+                          title: "Language Changed",
+                          message: `Interface set to ${l.nativeName} (${l.label})`,
+                        });
                       }}
                       className={clsx(
                         "w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer",

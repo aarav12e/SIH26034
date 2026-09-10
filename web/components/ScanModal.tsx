@@ -45,6 +45,7 @@ import {
   DispatchNoticeResult,
 } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
+import { useToast } from "./Toast";
 
 interface ScanModalProps {
   isOpen: boolean;
@@ -191,15 +192,25 @@ const DEMO_PRODUCTS: DemoProduct[] = [
   },
 ];
 
+const SCAN_STAGES = [
+  "Preprocessing packaging panels & enhancing label resolution…",
+  "Extracting OCR text & spatial bounding boxes across surfaces…",
+  "Auditing Rule 6 statutory declarations (MRP, USP, Net Qty)…",
+  "Cross-validating mathematical ratios & SI metric consistency…",
+];
+
 export default function ScanModal({
   isOpen,
   onClose,
   defaultTab = "camera",
 }: ScanModalProps) {
   const { t } = useTranslation();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"camera" | "upload" | "ecommerce" | "sample">(defaultTab);
   const [selectedProduct, setSelectedProduct] = useState<DemoProduct>(DEMO_PRODUCTS[0]);
   const [isScanning, setIsScanning] = useState(false);
+  const [scanStage, setScanStage] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
   const [liveResult, setLiveResult] = useState<QuickScanResult | null>(null);
@@ -209,6 +220,18 @@ export default function ScanModal({
   const [savedRecord, setSavedRecord] = useState<SaveScanResult | null>(null);
   const [hoveredFieldIndex, setHoveredFieldIndex] = useState<number | null>(null);
   const [showBoundingBoxes, setShowBoundingBoxes] = useState(true);
+
+  // Cycle scan stages while scanning
+  useEffect(() => {
+    if (!isScanning) {
+      setScanStage(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setScanStage((prev) => (prev + 1) % SCAN_STAGES.length);
+    }, 1300);
+    return () => clearInterval(interval);
+  }, [isScanning]);
 
   // E-Commerce URL audit states
   const [ecommerceUrl, setEcommerceUrl] = useState("");
@@ -427,12 +450,12 @@ export default function ScanModal({
     }, 400);
   }
 
-  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const fileList = e.target.files;
-    if (!fileList || fileList.length === 0) return;
+  async function processFiles(files: FileList | File[]) {
+    const filesArray = Array.from(files);
+    if (filesArray.length === 0) return;
 
-    if (fileList.length === 1) {
-      const file = fileList[0];
+    if (filesArray.length === 1) {
+      const file = filesArray[0];
       setUploadedFileName(file.name);
       const previewUrl = URL.createObjectURL(file);
       setUploadedPreview(previewUrl);
@@ -443,34 +466,83 @@ export default function ScanModal({
       try {
         const result = await quickScanCommodity(file, file.name);
         setLiveResult(result);
+        if (result.status === "COMPLIANT") {
+          toast({
+            type: "success",
+            title: "Rule 6 Compliant",
+            message: "All statutory declarations verified successfully.",
+          });
+        } else if (result.status === "NON_COMPLIANT") {
+          const violationCount = result.fields?.filter((f) => !f.valid).length || 0;
+          toast({
+            type: "warning",
+            title: "Violation Detected",
+            message: `${violationCount > 0 ? violationCount : "Mandatory"} statutory breaches detected on packaging.`,
+          });
+        }
       } catch (err: any) {
         console.error("File scan error:", err);
-        setScanError(
-          err?.response?.data?.detail || "AI verification failed. Check server connection."
-        );
+        const errMsg = err?.response?.data?.detail || "AI verification failed. Check server connection.";
+        setScanError(errMsg);
+        toast({
+          type: "error",
+          title: "Scan Error",
+          message: errMsg,
+        });
       } finally {
         setIsScanning(false);
       }
     } else {
-      const filesArray = Array.from(fileList).slice(0, 4);
-      setUploadedFileName(`${filesArray.length} Package Surfaces (${filesArray.map(f => f.name).join(", ")})`);
-      setUploadedPreview(URL.createObjectURL(filesArray[0]));
+      const surfaces = filesArray.slice(0, 4);
+      setUploadedFileName(`${surfaces.length} Package Surfaces (${surfaces.map((f) => f.name).join(", ")})`);
+      setUploadedPreview(URL.createObjectURL(surfaces[0]));
       setIsScanning(true);
       setScanError(null);
       setLiveResult(null);
 
       try {
-        const result = await quickScanCommodity(filesArray);
+        const result = await quickScanCommodity(surfaces);
         setLiveResult(result);
+        if (result.status === "COMPLIANT") {
+          toast({
+            type: "success",
+            title: "360° Inspection Compliant",
+            message: "All multi-surface statutory declarations verified.",
+          });
+        } else if (result.status === "NON_COMPLIANT") {
+          const violationCount = result.fields?.filter((f) => !f.valid).length || 0;
+          toast({
+            type: "warning",
+            title: "Violations Found",
+            message: `${violationCount > 0 ? violationCount : "Mandatory"} statutory breaches identified.`,
+          });
+        }
       } catch (err: any) {
         console.error("Multi-surface scan error:", err);
-        setScanError(
-          err?.response?.data?.detail || "AI multi-surface verification failed. Check server connection."
-        );
+        const errMsg = err?.response?.data?.detail || "AI multi-surface verification failed. Check server connection.";
+        setScanError(errMsg);
+        toast({
+          type: "error",
+          title: "Multi-Surface Scan Failed",
+          message: errMsg,
+        });
       } finally {
         setIsScanning(false);
       }
     }
+  }
+
+  function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    if (e.target.files) {
+      processFiles(e.target.files);
+    }
+  }
+
+  function handleResetUpload() {
+    setUploadedFileName(null);
+    setUploadedPreview(null);
+    setLiveResult(null);
+    setScanError(null);
   }
 
   async function handleAuditEcommerce() {
@@ -856,7 +928,26 @@ export default function ScanModal({
           {/* TAB 2: UPLOAD IMAGE */}
           {activeTab === "upload" && (
             <div className="space-y-4">
-              <div className="border-2 border-dashed border-forest-300 bg-forest-50/40 rounded-2xl p-6 text-center">
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDragging(false);
+                  if (e.dataTransfer.files) {
+                    processFiles(e.dataTransfer.files);
+                  }
+                }}
+                className={clsx(
+                  "border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center transition-all cursor-pointer",
+                  isDragging
+                    ? "border-forest-600 bg-forest-100/70 ring-4 ring-forest-500/20 scale-[1.01]"
+                    : "border-forest-300 bg-forest-50/40 hover:bg-forest-50/70"
+                )}
+              >
                 <input
                   type="file"
                   id="file-scan-upload"
@@ -869,31 +960,46 @@ export default function ScanModal({
                   htmlFor="file-scan-upload"
                   className="cursor-pointer flex flex-col items-center justify-center gap-2"
                 >
-                  <div className="h-12 w-12 rounded-full bg-forest-100 text-forest-800 flex items-center justify-center shadow-sm">
-                    <Upload size={24} />
+                  <div
+                    className={clsx(
+                      "h-12 w-12 rounded-full flex items-center justify-center shadow-xs transition-transform",
+                      isDragging ? "bg-forest-750 text-white scale-110" : "bg-forest-100 text-forest-800"
+                    )}
+                  >
+                    <Upload size={24} className={clsx(isDragging && "animate-bounce")} />
                   </div>
                   <span className="text-sm font-bold text-forest-900">
-                    {uploadedFileName ? `Selected: ${uploadedFileName}` : "Click to select package photo(s)"}
+                    {uploadedFileName ? `Selected: ${uploadedFileName}` : "Click or Drag & Drop packaging photos here"}
                   </span>
-                  <span className="text-xs text-slate-500">
-                    Select 1 to 4 images (Front PDP, Back Panel, Side Panels) for full 360° AI statutory audit
+                  <span className="text-xs text-slate-500 max-w-sm">
+                    Upload 1 to 4 images (Front PDP, Back Panel, Side Panels) for automated 360° AI statutory audit
                   </span>
                 </label>
               </div>
 
               {/* Uploaded Thumbnail Preview */}
               {uploadedPreview && (
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={uploadedPreview}
-                    alt="Uploaded preview"
-                    className="w-14 h-14 object-cover rounded-lg border border-slate-200 shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-slate-800 truncate">{uploadedFileName}</p>
-                    <p className="text-[11px] text-slate-500">Ready for automated Legal Metrology audit</p>
+                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={uploadedPreview}
+                      alt="Uploaded preview"
+                      className="w-14 h-14 object-cover rounded-lg border border-slate-200 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-slate-800 truncate">{uploadedFileName}</p>
+                      <p className="text-[11px] text-slate-500">Ready for automated Legal Metrology audit</p>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleResetUpload}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-2 cursor-pointer"
+                    title="Remove and choose different image"
+                  >
+                    <X size={16} />
+                  </button>
                 </div>
               )}
             </div>
@@ -1027,14 +1133,31 @@ export default function ScanModal({
           {/* SCAN RESULTS PANEL */}
           <div className="border border-slate-200 rounded-2xl p-5 bg-slate-50/60 relative overflow-hidden">
             {isScanning && (
-              <div className="absolute inset-0 bg-white/95 backdrop-blur-sm z-20 flex flex-col items-center justify-center gap-3">
-                <div className="h-10 w-10 border-4 border-forest-600 border-t-transparent rounded-full animate-spin" />
-                <p className="text-xs font-extrabold text-forest-900 animate-pulse">
-                  Analyzing Label with NirikshanAI Multimodal Legal Metrology Engine…
-                </p>
-                <span className="text-[11px] text-slate-500">
-                  Verifying Rule 6 Declarations, SI Units & Unit Sale Price
-                </span>
+              <div className="absolute inset-0 bg-white/95 backdrop-blur-sm z-20 flex flex-col items-center justify-center gap-3.5 px-6 text-center animate-fade-in">
+                <div className="relative">
+                  <div className="h-12 w-12 border-4 border-forest-600 border-t-transparent rounded-full animate-spin" />
+                  <Sparkles size={16} className="absolute inset-0 m-auto text-forest-750 animate-pulse" />
+                </div>
+                <div className="space-y-1 max-w-sm">
+                  <p className="text-xs font-black text-slate-900 tracking-tight uppercase">
+                    NirikshanAI Multimodal Legal Metrology Engine
+                  </p>
+                  <p className="text-xs font-bold text-forest-800 min-h-[22px] transition-all">
+                    {SCAN_STAGES[scanStage]}
+                  </p>
+                </div>
+                {/* Visual Step Progress Dots */}
+                <div className="flex items-center gap-1.5 pt-1">
+                  {SCAN_STAGES.map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={clsx(
+                        "h-1.5 rounded-full transition-all duration-300",
+                        scanStage === idx ? "w-6 bg-forest-700" : "w-1.5 bg-slate-200"
+                      )}
+                    />
+                  ))}
+                </div>
               </div>
             )}
 
