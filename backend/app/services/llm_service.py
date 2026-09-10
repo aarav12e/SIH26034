@@ -5,6 +5,7 @@ Supports rule-based fallback if external LLM provider API key is not configured.
 import os
 import re
 import json
+import time
 from typing import List, Dict, Any, Optional
 from app.ocr.pipeline import ExtractedField
 from app.config import settings
@@ -472,17 +473,25 @@ IMPORTANT:
 - If ANY mandatory statutory declaration is missing or invalid across all provided surfaces, the overall status MUST be "NON_COMPLIANT"."""
 
                 resp = None
-                for model_candidate in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]:
-                    try:
-                        resp = client.models.generate_content(
-                            model=model_candidate,
-                            contents=[*parts, prompt]
-                        )
-                        if resp and resp.text:
+                model_candidates = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-2.5-flash", "gemini-flash-latest"]
+                for model_candidate in model_candidates:
+                    for attempt in range(2):
+                        try:
+                            resp = client.models.generate_content(
+                                model=model_candidate,
+                                contents=[*parts, prompt]
+                            )
+                            if resp and resp.text:
+                                break
+                        except Exception as model_err:
+                            err_msg = str(model_err)
+                            print(f"Gemini model {model_candidate} (attempt {attempt+1}) warning: {err_msg}")
+                            if "503" in err_msg or "UNAVAILABLE" in err_msg or "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg:
+                                time.sleep(1.5)
+                                continue
                             break
-                    except Exception as model_err:
-                        print(f"Gemini model {model_candidate} warning (will try fallback): {model_err}")
-                        continue
+                    if resp and resp.text:
+                        break
 
                 if not resp or not resp.text:
                     raise RuntimeError("All Gemini model candidates exhausted or rate limited.")
@@ -734,16 +743,25 @@ Return strictly a valid JSON object matching this schema:
 }}"""
 
                 resp = None
-                for model_candidate in ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-flash-latest", "gemini-2.5-flash"]:
-                    try:
-                        resp = client.models.generate_content(
-                            model=model_candidate,
-                            contents=prompt
-                        )
-                        if resp and resp.text:
+                model_candidates = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-2.5-flash", "gemini-flash-latest"]
+                for model_candidate in model_candidates:
+                    for attempt in range(2):
+                        try:
+                            resp = client.models.generate_content(
+                                model=model_candidate,
+                                contents=prompt
+                            )
+                            if resp and resp.text:
+                                break
+                        except Exception as model_err:
+                            err_msg = str(model_err)
+                            print(f"Gemini OCR model {model_candidate} (attempt {attempt+1}) warning: {err_msg}")
+                            if "503" in err_msg or "UNAVAILABLE" in err_msg or "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg:
+                                time.sleep(1.5)
+                                continue
                             break
-                    except Exception:
-                        continue
+                    if resp and resp.text:
+                        break
 
                 if resp and resp.text:
                     text = resp.text.strip()

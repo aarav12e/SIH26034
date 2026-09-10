@@ -89,7 +89,7 @@ def on_startup():
         db.close()
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def root():
     return {
         "name": "NirikshanAI backend",
@@ -100,7 +100,7 @@ def root():
     }
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health():
     ok, msg = verify_cloudinary_connection()
     return {
