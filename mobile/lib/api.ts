@@ -65,6 +65,25 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+// Automatic seamless cloud fallback if local development IP is unreachable
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    if (
+      (!error.response || error.code === "ERR_NETWORK" || error.message?.includes("Network Error")) &&
+      originalRequest &&
+      !originalRequest._retry &&
+      API_BASE_URL !== PRODUCTION_API_URL
+    ) {
+      originalRequest._retry = true;
+      originalRequest.baseURL = PRODUCTION_API_URL;
+      return axios(originalRequest);
+    }
+    return Promise.reject(error);
+  }
+);
+
 
 // --- High-Speed Mobile Memory Cache Engine ---
 const memoryCache = new Map<string, { data: any; expiry: number }>();
@@ -626,23 +645,41 @@ export async function quickScanCommodity(
 
   let res: Response;
   try {
-    // Use native fetch to preserve correct multipart boundary in React Native
+    // 1. Attempt primary API endpoint (local IP in dev, or cloud)
     res = await fetch(`${API_BASE_URL}/inspections/quick-scan`, {
       method: "POST",
       headers,
       body: formData,
       signal: controller.signal,
     });
-  } catch (networkErr: any) {
-    clearTimeout(timeoutId);
-    if (networkErr?.name === "AbortError") {
+  } catch (primaryErr: any) {
+    // 2. If local network failed and cloud fallback is available, attempt seamless cloud retry
+    if (API_BASE_URL !== PRODUCTION_API_URL) {
+      try {
+        res = await fetch(`${PRODUCTION_API_URL}/inspections/quick-scan`, {
+          method: "POST",
+          headers,
+          body: formData,
+          signal: controller.signal,
+        });
+      } catch (fallbackErr: any) {
+        clearTimeout(timeoutId);
+        if (fallbackErr?.name === "AbortError") {
+          throw new Error("Analysis timed out. Please retry in a few seconds.");
+        }
+        throw new Error(
+          "Could not connect to NirikshanAI server. Please check your internet connection and try again."
+        );
+      }
+    } else {
+      clearTimeout(timeoutId);
+      if (primaryErr?.name === "AbortError") {
+        throw new Error("Analysis timed out. Please retry in a few seconds.");
+      }
       throw new Error(
-        "Request timed out. The cloud server may be waking up from sleep. Please try again in a few seconds."
+        `Could not connect to NirikshanAI server (${API_BASE_URL}). Please verify your internet connection or try again.`
       );
     }
-    throw new Error(
-      `Could not connect to NirikshanAI server (${API_BASE_URL}). Please verify your internet connection or try again.`
-    );
   } finally {
     clearTimeout(timeoutId);
   }
