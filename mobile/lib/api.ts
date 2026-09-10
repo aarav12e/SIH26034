@@ -283,11 +283,18 @@ export async function uploadImage(inspectionId: string, uri: string, surfaceLabe
     headers,
     body: form,
   });
+  const resText = await res.text();
   if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(errText || `Upload failed (${res.status})`);
+    let errMsg = `Upload failed (${res.status})`;
+    try {
+      const errJson = JSON.parse(resText);
+      if (errJson?.detail) errMsg = typeof errJson.detail === "string" ? errJson.detail : JSON.stringify(errJson.detail);
+    } catch {
+      if (resText) errMsg = resText;
+    }
+    throw new Error(errMsg);
   }
-  return await res.json();
+  return JSON.parse(resText);
 }
 
 export async function analyzeInspection(inspectionId: string) {
@@ -640,20 +647,29 @@ export async function quickScanCommodity(
     clearTimeout(timeoutId);
   }
 
+  const rawBody = await res.text();
+
   if (!res.ok) {
     let errorMsg = `Server error (${res.status})`;
     try {
-      const errJson = await res.json();
-      if (errJson?.detail) errorMsg = errJson.detail;
+      const errJson = JSON.parse(rawBody);
+      if (errJson?.detail) {
+        errorMsg = typeof errJson.detail === "string" ? errJson.detail : JSON.stringify(errJson.detail);
+      }
     } catch {
-      const text = await res.text();
-      if (text) errorMsg = text;
+      if (rawBody && rawBody.trim()) {
+        errorMsg = rawBody.length > 200 ? `${rawBody.slice(0, 200)}...` : rawBody;
+      }
     }
     throw new Error(errorMsg);
   }
 
-  const data: QuickScanResult = await res.json();
-  return data;
+  try {
+    const data: QuickScanResult = JSON.parse(rawBody);
+    return data;
+  } catch (parseErr) {
+    throw new Error(`Failed to parse scan response: ${rawBody.slice(0, 100)}`);
+  }
 }
 
 export async function saveQuickScan(payload: SaveScanPayload): Promise<SaveScanResult> {
